@@ -62,7 +62,18 @@ export function shopAdminPage({ user, band, products, orders, productUrl, msg, s
         .map((o) => {
           const state = o.status !== 'paid' ? STATUS[o.status] || esc(o.status) : o.shipped_at ? 'saadetud' : 'saata';
           const buyer = [o.buyer_name, o.buyer_email, o.buyer_phone].filter(Boolean).map(esc).join(' · ');
-          const ship = o.ship_method ? `<br><span class="small">${esc(shipLabel(o))}</span>` : '';
+          const ship = o.ship_method
+            ? `<br><span class="small">${esc(shipLabel(o))}${CARRIERS[o.ship_method]?.free ? ' (ostja kirjutatud — kontrolli enne saatmist)' : ''}</span>`
+            : '';
+          const warn = [
+            o.buyer_problem_at || o.buyer_mail_at === 'viga' || o.shipped_mail_at === 'viga'
+              ? `Ostja ei saanud meie kirja kätte (e-posti aadress võib olla vale). Võta temaga ühendust${o.buyer_phone ? ` telefonil ${esc(o.buyer_phone)}` : ''}.`
+              : '',
+            o.band_problem_at || o.band_mail_at === 'viga' ? 'Tellimuse teade bändi e-postile ei jõudnud kohale. Kontrolli liikmete e-posti aadresse.' : '',
+          ]
+            .filter(Boolean)
+            .map((t) => `<br><span class="small warn">${t}</span>`)
+            .join('');
           const action =
             o.status === 'paid' && !o.shipped_at
               ? `<form method="post" action="/admin/b/${esc(s)}/tellimus/${esc(o.id)}/saadetud" class="row" style="gap:6px;margin-top:6px">${
@@ -71,7 +82,7 @@ export function shopAdminPage({ user, band, products, orders, productUrl, msg, s
               : o.shipped_at
                 ? `<br><span class="small">Saadetud ${esc(o.shipped_at)} UTC${o.tracking ? ` · kood ${esc(o.tracking)}` : ''}</span>`
                 : '';
-          return `<li><div><b>${esc(o.product_name)}${o.variant_label ? ` (${esc(o.variant_label)})` : ''}</b> × ${o.qty} · ${formatEur(o.unit_cents * o.qty + (o.ship_cents || 0))} <span class="tagst">${state}</span><br><span class="small">${esc(o.created_at)} UTC${buyer ? ` · ${buyer}` : ''}</span>${ship}${action}</div></li>`;
+          return `<li><div><b>${esc(o.product_name)}${o.variant_label ? ` (${esc(o.variant_label)})` : ''}</b> × ${o.qty} · ${formatEur(o.unit_cents * o.qty + (o.ship_cents || 0))} <span class="tagst">${state}</span><br><span class="small">${esc(o.created_at)} UTC${buyer ? ` · ${buyer}` : ''}</span>${ship}${warn}${action}</div></li>`;
         })
         .join('')}</ul>`
     : '<p class="muted">Tellimusi veel pole.</p>';
@@ -80,8 +91,11 @@ export function shopAdminPage({ user, band, products, orders, productUrl, msg, s
   const shipCard = `<div class="card"><h2>Saatmine</h2>
 <form method="post" action="/admin/b/${esc(s)}/saatmine">
 <p class="small">Kirjuta hind, kui pakud seda viisi (0 = tasuta). Tühi = ei paku. Pakid saadad ise vedaja eraklienditeenusega.</p>
+<p class="small">Vedajate hinnad eraklientidele, S-suuruses pakk automaadist automaati, käibemaksuga (november 2026): Omniva 3,46 €, DPD 3,04 €, Smartposti 3,34 €. Suurem pakk maksab rohkem.</p>
 ${Object.entries(CARRIERS)
-  .map(([k, c]) => `<label class="field"><span>${esc(c.label)} (€)</span><input type="text" name="${k}" value="${esc(price(band[c.col]))}" inputmode="decimal" placeholder="nt 3,50 — tühi = ei paku"></label>`)
+  .map(([k, c]) => `<label class="field"><span>${esc(c.label)} (€)</span><input type="text" name="${k}" value="${esc(price(band[c.col]))}" inputmode="decimal" placeholder="nt 3,50 — tühi = ei paku"></label>${
+    c.free ? '<p class="small">Smartposti automaatide nimekirja meil pole: ostja kirjutab automaadi nime ise. Kontrolli enne saatmist, et selline automaat on olemas, ja küsi ostjalt, kui nimest ei saa aru.</p>' : ''
+  }`)
   .join('')}
 <label class="row" style="margin-bottom:6px"><input type="checkbox" name="pickup" value="1"${band.ship_pickup ? ' checked' : ''} style="width:auto"> ${esc(PICKUP_LABEL)} — tasuta</label>
 <p class="small">Kui ükski viis pole valitud, ostja saatmist ei vali (nt digitaalne toode).</p>
@@ -184,7 +198,7 @@ ${lockers ? shipSelectHtml(band, lockers) : ''}
 </form>`}
 </div></div>
 </main>`;
-  return page({ title: `${product.name} — ${band.name}`, description: desc[0] || product.name, noindex, body: { html, productUrl }, scripts: lockers ? ['/static/pood.js?v=2'] : [] });
+  return page({ title: `${product.name} — ${band.name}`, description: desc[0] || product.name, noindex, body: { html, productUrl }, scripts: lockers ? ['/static/pood.js?v=3'] : [] });
 }
 
 export function thanksPage({ band, order, productUrl, bandHref, noindex }) {

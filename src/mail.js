@@ -16,7 +16,8 @@ export async function sendMail(env, { to, subject, text, html, replyTo }) {
       console.log('Resend vastas', res.status, (await res.text()).slice(0, 300));
       return { ok: false, reason: `resend-${res.status}` };
     }
-    return { ok: true };
+    const j = await res.json().catch(() => ({}));
+    return { ok: true, id: typeof j.id === 'string' ? j.id : null }; // id-ga seotakse hilisem põrke teade
   } catch (e) {
     console.log('Resend viga', String(e));
     return { ok: false, reason: 'network' };

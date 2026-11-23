@@ -11,6 +11,7 @@ const NOTICES = {
   katkestatud: 'Ost katkestati. Raha ei võetud.',
   viga: 'Makselehte ei õnnestunud avada. Proovi hetke pärast uuesti.',
   saatmine: 'Vali, kuidas soovid asja kätte saada.',
+  automaat: 'Kirjuta, millisesse Smartposti automaati pakk saata (automaadi nimi ja linn).',
 };
 
 export async function handleShop(request, env, url, { band, sub, productUrl, bandHref, shopBase, test, html }) {
@@ -65,8 +66,9 @@ export async function handleShop(request, env, url, { band, sub, productUrl, ban
     const qty = Math.max(1, Math.min(MAX_QTY, parseInt(form.get('qty'), 10) || 1));
     const back = (code) => new Response(null, { status: 303, headers: { Location: shopHref(`/${product.id}?teade=${code}`), 'Cache-Control': 'no-store' } });
     if (!variant || available(variant) < qty) return back('otsas');
-    const ship = resolveShipChoice(band, await loadLockers(env, url.origin), form.get('ship'));
+    const ship = resolveShipChoice(band, await loadLockers(env, url.origin), form.get('ship'), form.get('ship_text'));
     if (!ship) return back('saatmine');
+    if (ship.error) return back('automaat');
     const r = await startCheckout(env, { band, product, variant, qty, ship, origin: url.origin, shopBase });
     if (r.url) return new Response(null, { status: 303, headers: { Location: r.url, 'Cache-Control': 'no-store' } });
     return back(r.error === 'otsas' ? 'otsas' : 'viga');

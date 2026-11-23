@@ -2,8 +2,22 @@
 // Ilma JavaScriptita jääb alles tavaline valikukast (server koostab selle).
 (function () {
   var sel = document.querySelector('select.shipsel');
+  if (!sel) return;
+
+  // Smartposti automaadi lahter: nähtav ja kohustuslik ainult siis, kui Smartposti on valitud
+  var freeBox = document.querySelector('.shiptext');
+  var freeInput = freeBox && freeBox.querySelector('input');
+  function toggleFree() {
+    if (!freeBox) return;
+    var on = sel.value === 'smartpost';
+    freeBox.hidden = !on;
+    freeInput.required = on;
+  }
+  sel.addEventListener('change', toggleFree);
+  toggleFree();
+
   var box = document.querySelector('.shipsearch');
-  if (!sel || !box) return;
+  if (!box) return;
   var q = box.querySelector('.shipq');
   var res = box.querySelector('.shipres');
   var chosen = box.querySelector('.shipchosen');
@@ -47,6 +61,8 @@
         q.value = '';
         res.hidden = true;
         showChosen();
+        toggleFree();
+        if (sel.value === 'smartpost' && freeInput) freeInput.focus();
       });
       li.appendChild(b);
       res.appendChild(li);

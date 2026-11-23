@@ -94,9 +94,10 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
     const form = await request.formData();
     const omniva = parseShipPrice(form.get('omniva'));
     const dpd = parseShipPrice(form.get('dpd'));
-    if (omniva === undefined || dpd === undefined) return { response: redirect(`${base}/pood?ok=saatehind`) };
-    await env.DB.prepare('UPDATE bands SET ship_omniva_cents = ?, ship_dpd_cents = ?, ship_pickup = ? WHERE id = ?')
-      .bind(omniva, dpd, form.get('pickup') === '1' ? 1 : 0, band.id)
+    const smartpost = parseShipPrice(form.get('smartpost'));
+    if (omniva === undefined || dpd === undefined || smartpost === undefined) return { response: redirect(`${base}/pood?ok=saatehind`) };
+    await env.DB.prepare('UPDATE bands SET ship_omniva_cents = ?, ship_dpd_cents = ?, ship_smartpost_cents = ?, ship_pickup = ? WHERE id = ?')
+      .bind(omniva, dpd, smartpost, form.get('pickup') === '1' ? 1 : 0, band.id)
       .run();
     return { response: redirect(`${base}/pood?ok=saatmine`) };
   }

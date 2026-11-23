@@ -1,6 +1,6 @@
 // Skene Backstage — Cloudflare Worker.
 // Hostinime järgi:
-//   backstage.skene.info        -> tutvustus "/", sisselogimine "/login", admin-paneel "/admin/...", Stripe'i teated "/stripe/webhook"
+//   backstage.skene.info        -> tutvustus "/", sisselogimine "/login", admin-paneel "/admin/...", Stripe'i teated "/stripe/webhook", Resendi teated "/resend/webhook"
 //   <bänd>.skene.info           -> bändi avalik leht "/", pood "/pood/..."
 //   *.workers.dev / localhost   -> testrežiim: sama mis backstage + bändi leht "/b/<bänd>" ja pood "/b/<bänd>/pood/..."
 //   igal hostil                 -> bändide pildid "/pildid/<võti>" (R2)
@@ -14,12 +14,13 @@ import { handleShop } from './shop-public.js';
 import { listShop, handleStripeEvent, sweepPending } from './shop.js';
 import { shopSection } from './views-shop.js';
 import { verifyWebhook } from './stripe.js';
-import { retryMails } from './orders.js';
+import { retryMails, handleResendEvent } from './orders.js';
+import { verifyResendWebhook } from './resend-webhook.js';
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; img-src 'self' https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; img-src 'self' https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
@@ -41,6 +42,7 @@ export function resolve(url, env) {
   if (host === env.PRODUCT_HOST) {
     if (img) return { kind: 'image', key: img[1], test: false };
     if (path === '/stripe/webhook') return { kind: 'webhook', test: false };
+    if (path === '/resend/webhook') return { kind: 'mailhook', test: false };
     return path === '/' ? { kind: 'landing', test: false } : { kind: 'app', test: false };
   }
   if (host.endsWith('.' + domain)) {
@@ -55,6 +57,7 @@ export function resolve(url, env) {
   // Testaadress (workers.dev, localhost)
   if (img) return { kind: 'image', key: img[1], test: true };
   if (path === '/stripe/webhook') return { kind: 'webhook', test: true };
+  if (path === '/resend/webhook') return { kind: 'mailhook', test: true };
   if (path === '/') return { kind: 'landing', test: true };
   const m = path.match(/^\/b\/([a-z0-9-]+)\/?$/);
   if (m && SLUG_RE.test(m[1])) return { kind: 'band', slug: m[1], test: true };
@@ -76,6 +79,21 @@ async function handleWebhook(request, env) {
   return new Response(JSON.stringify({ received: true }), { headers: { 'Content-Type': 'application/json' } });
 }
 
+// Resendi teated: kiri põrkus tagasi jms
+async function handleMailHook(request, env) {
+  const payload = await request.text();
+  const event = await verifyResendWebhook(payload, request.headers, env.RESEND_WEBHOOK_SECRET);
+  if (!event) return new Response('Vale allkiri', { status: 400 });
+  try {
+    const r = await handleResendEvent(env, event);
+    if (r !== 'ignored') console.log('resend', event.type, r);
+  } catch (e) {
+    console.error('resend webhook', event.type, e && e.stack ? e.stack : String(e));
+    return new Response('Viga', { status: 500 }); // Resend proovib hiljem uuesti
+  }
+  return new Response('OK');
+}
+
 export default {
   async fetch(request, env, ctx) {
     setVersion(env.VERSION);
@@ -87,7 +105,7 @@ export default {
     const shopBaseFor = (slug) => (test ? `/b/${slug}/pood` : '/pood');
 
     const isRead = request.method === 'GET' || request.method === 'HEAD';
-    const postOk = request.method === 'POST' && ['app', 'shop', 'webhook'].includes(route.kind);
+    const postOk = request.method === 'POST' && ['app', 'shop', 'webhook', 'mailhook'].includes(route.kind);
     if (!isRead && !postOk) {
       return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
@@ -100,6 +118,7 @@ export default {
     try {
       if (route.kind === 'image') return await serveImage(env, route.key);
       if (route.kind === 'webhook') return request.method === 'POST' ? await handleWebhook(request, env) : new Response('OK');
+      if (route.kind === 'mailhook') return request.method === 'POST' ? await handleMailHook(request, env) : new Response('OK');
 
       if (route.kind === 'app') {
         const res = await handleApp(request, env, url, { test, productUrl, bandHref });
