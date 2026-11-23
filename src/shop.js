@@ -1,6 +1,8 @@
 // Poe tuum: tooted, laoseis, broneering, makseleht, makse kinnitamine ja broneeringu vabastamine.
 import { randomToken } from './auth.js';
 import { stripe } from './stripe.js';
+import { sendOrderMails } from './orders.js';
+import { CARRIERS, PICKUP_LABEL } from './shipping.js';
 
 export const MAX_PRODUCTS = 20;
 export const MAX_PRODUCT_IMAGES = 3;
@@ -75,6 +77,7 @@ export async function releaseOrder(env, orderId, status = 'expired') {
 export async function finalizeOrder(env, orderId, session = {}) {
   const email = session.customer_details?.email || null;
   const name = session.customer_details?.name || null;
+  const phone = session.customer_details?.phone || null;
   const res = await env.DB.batch([
     env.DB.prepare(
       `UPDATE variants SET
@@ -84,22 +87,34 @@ export async function finalizeOrder(env, orderId, session = {}) {
        WHERE id = (SELECT variant_id FROM orders WHERE id = ?1 AND status = 'pending')`
     ).bind(orderId),
     env.DB.prepare(
-      "UPDATE orders SET status = 'paid', paid_at = datetime('now'), updated_at = datetime('now'), buyer_email = ?2, buyer_name = ?3 WHERE id = ?1 AND status = 'pending'"
-    ).bind(orderId, email, name),
+      "UPDATE orders SET status = 'paid', paid_at = datetime('now'), updated_at = datetime('now'), buyer_email = ?2, buyer_name = ?3, buyer_phone = ?4 WHERE id = ?1 AND status = 'pending'"
+    ).bind(orderId, email, name, phone),
   ]);
   return res[1].meta.changes > 0;
 }
 
-// Ostunupp: broneering + makseleht bändi Stripe'i kontol. Tagastab { url } või { error }.
-export async function startCheckout(env, { band, product, variant, qty, origin, shopBase }) {
+// Stripe'i makselehe saatmisrida ja telefoninumbri küsimine (automaat saadab koodi SMS-iga)
+export function checkoutShipping(ship) {
+  if (!ship?.method) return {};
+  const label = ship.method === 'pickup' ? PICKUP_LABEL : `${CARRIERS[ship.method].label}: ${ship.pointName}`;
+  return {
+    shipping_options: [{ shipping_rate_data: { display_name: label.slice(0, 100), type: 'fixed_amount', fixed_amount: { amount: ship.cents, currency: 'eur' } } }],
+    ...(ship.method === 'pickup' ? {} : { phone_number_collection: { enabled: true } }),
+  };
+}
+
+// Ostunupp: broneering + makseleht bändi Stripe'i kontol. ship = resolveShipChoice() tulemus. Tagastab { url } või { error }.
+export async function startCheckout(env, { band, product, variant, qty, ship, origin, shopBase }) {
   if (!band.stripe_account_id || !band.stripe_charges_enabled) return { error: 'Pood ei ole praegu avatud.' };
   if (!(await reserve(env, variant.id, qty))) return { error: 'otsas' };
 
   const orderId = randomToken(16);
   await env.DB.prepare(
-    'INSERT INTO orders (id, band_id, product_id, variant_id, product_name, variant_label, qty, unit_cents, stripe_account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    `INSERT INTO orders (id, band_id, product_id, variant_id, product_name, variant_label, qty, unit_cents, stripe_account_id,
+       ship_method, ship_point_id, ship_point_name, ship_cents, site_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(orderId, band.id, product.id, variant.id, product.name, variant.label || '', qty, product.price_cents, band.stripe_account_id)
+    .bind(orderId, band.id, product.id, variant.id, product.name, variant.label || '', qty, product.price_cents, band.stripe_account_id,
+      ship?.method || null, ship?.pointId || null, ship?.pointName || null, ship?.cents || 0, origin)
     .run();
 
   const image = product.images?.[0] ? new URL(product.images[0].url, origin).href : undefined;
@@ -126,6 +141,7 @@ export async function startCheckout(env, { band, product, variant, qty, origin, 
         metadata: { order_id: orderId, band_id: String(band.id) },
         payment_intent_data: { metadata: { order_id: orderId } },
         locale: 'et',
+        ...checkoutShipping(ship),
       },
       { account: band.stripe_account_id, idempotencyKey: `checkout-${orderId}` }
     );
@@ -147,7 +163,7 @@ export async function syncOrderFromStripe(env, order) {
   }
   const s = await stripe(env, 'GET', `/v1/checkout/sessions/${order.stripe_session_id}`, null, { account: order.stripe_account_id });
   if (s.status === 'complete' && s.payment_status === 'paid') {
-    await finalizeOrder(env, order.id, s);
+    if (await finalizeOrder(env, order.id, s)) await sendOrderMails(env, order.id);
     return 'paid';
   }
   if (s.status === 'expired') {
@@ -160,13 +176,21 @@ export async function syncOrderFromStripe(env, order) {
 // Stripe'i teated (webhook). event.account = bändi konto.
 export async function handleStripeEvent(env, event) {
   const obj = event.data?.object || {};
-  const orderId = obj.metadata?.order_id || obj.client_reference_id;
+  let orderId = obj.metadata?.order_id || obj.client_reference_id;
+  if (orderId && event.type.startsWith('checkout.session.')) {
+    // Teade peab tulema sama bändi kontolt ja samast makseseansist, mis on tellimuses kirjas
+    const o = await env.DB.prepare('SELECT stripe_account_id, stripe_session_id FROM orders WHERE id = ?').bind(orderId).first();
+    if (!o || o.stripe_account_id !== event.account || (o.stripe_session_id && o.stripe_session_id !== obj.id)) {
+      console.log('teade ei sobi tellimusega', event.type, event.account);
+      orderId = null;
+    }
+  }
   switch (event.type) {
     case 'checkout.session.completed':
-      if (orderId && obj.payment_status === 'paid') await finalizeOrder(env, orderId, obj);
+      if (orderId && obj.payment_status === 'paid' && (await finalizeOrder(env, orderId, obj))) await sendOrderMails(env, orderId);
       break; // 'unpaid' = viivitusega makseviis, ootame async_payment_* teadet
     case 'checkout.session.async_payment_succeeded':
-      if (orderId) await finalizeOrder(env, orderId, obj);
+      if (orderId && (await finalizeOrder(env, orderId, obj))) await sendOrderMails(env, orderId);
       break;
     case 'checkout.session.async_payment_failed':
       if (orderId) await releaseOrder(env, orderId, 'failed');
@@ -175,6 +199,7 @@ export async function handleStripeEvent(env, event) {
       if (orderId) await releaseOrder(env, orderId, 'expired');
       break;
     case 'account.updated':
+      if (!obj.id || obj.id !== event.account) break; // konto võib teatada ainult iseenda kohta
       await env.DB.prepare('UPDATE bands SET stripe_charges_enabled = ?, stripe_details_submitted = ? WHERE stripe_account_id = ?')
         .bind(obj.charges_enabled ? 1 : 0, obj.details_submitted ? 1 : 0, obj.id)
         .run();

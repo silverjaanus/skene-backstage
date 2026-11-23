@@ -137,6 +137,15 @@ log('toode loodud, hind kontrollitud, suurused salvestatud');
 up = new FormData(); up.append('suur', new Blob([jpg], { type: 'image/jpeg' }), 'x.jpg');
 r = await a(`/admin/b/${SLUG}/toode/${PID}/pilt`, { method: 'POST', body: up });
 assert.equal(r.body.ok, true); log('tootepilt üles laaditud');
+r = await a(`/admin/b/${SLUG}/saatmine`, { method: 'POST', form: { omniva: '60', dpd: '', pickup: '1' } });
+assert.equal(r.location, `/admin/b/${SLUG}/pood?ok=saatehind`);
+r = await a(`/admin/b/${SLUG}/saatmine`, { method: 'POST', form: { omniva: '3,50', dpd: '', pickup: '1' } });
+assert.equal(r.location, `/admin/b/${SLUG}/pood?ok=saatmine`);
+r = await a(`/admin/b/${SLUG}/pood`); assert.match(r.body, /value="3,50"/); assert.match(r.body, /name="pickup" value="1" checked/);
+r = await a(`/admin/b/${SLUG}/tellimus/olematu123456/saadetud`, { method: 'POST', form: {} });
+assert.equal(r.location, `/admin/b/${SLUG}/pood?ok=saadetud`); // olematut tellimust ei muudeta (kontroll andmebaasis)
+log('saatmisviisid: vale hind lükatakse tagasi, õige salvestub');
+r = await b(`/admin/b/${SLUG}/saatmine`, { method: 'POST', form: { omniva: '0' } }); assert.equal(r.location, '/admin');
 r = await b(`/admin/b/${SLUG}/pood`); assert.equal(r.location, '/admin');
 r = await b(`/admin/b/${SLUG}/toode/${PID}`, { method: 'POST', form: { name: 'Häkitud', price: '1' } }); assert.equal(r.location, '/admin');
 log('teine kasutaja ei pääse poodi');

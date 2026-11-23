@@ -4,11 +4,13 @@ import { stripe } from './stripe.js';
 import { loadProduct, available, startCheckout, syncOrderFromStripe, releaseOrder, MAX_QTY } from './shop.js';
 import { productPublicPage, thanksPage } from './views-shop.js';
 import { notFoundPage } from './render.js';
+import { bandShipMethods, loadLockers, resolveShipChoice } from './shipping.js';
 
 const NOTICES = {
   otsas: 'Kahjuks jõudis keegi ette: see suurus on praegu otsas.',
   katkestatud: 'Ost katkestati. Raha ei võetud.',
   viga: 'Makselehte ei õnnestunud avada. Proovi hetke pärast uuesti.',
+  saatmine: 'Vali, kuidas soovid asja kätte saada.',
 };
 
 export async function handleShop(request, env, url, { band, sub, productUrl, bandHref, shopBase, test, html }) {
@@ -52,7 +54,8 @@ export async function handleShop(request, env, url, { band, sub, productUrl, ban
 
   if (!m[2] && request.method === 'GET') {
     const notice = NOTICES[url.searchParams.get('teade')] || '';
-    return html(productPublicPage({ band, product, productUrl, bandHref, shopHref, notice, noindex: test }), { cache: 'no-store', test });
+    const lockers = bandShipMethods(band).length ? await loadLockers(env, url.origin) : null;
+    return html(productPublicPage({ band, product, productUrl, bandHref, shopHref, notice, noindex: test, lockers }), { cache: 'no-store', test });
   }
 
   if (m[2] && request.method === 'POST') {
@@ -62,7 +65,9 @@ export async function handleShop(request, env, url, { band, sub, productUrl, ban
     const qty = Math.max(1, Math.min(MAX_QTY, parseInt(form.get('qty'), 10) || 1));
     const back = (code) => new Response(null, { status: 303, headers: { Location: shopHref(`/${product.id}?teade=${code}`), 'Cache-Control': 'no-store' } });
     if (!variant || available(variant) < qty) return back('otsas');
-    const r = await startCheckout(env, { band, product, variant, qty, origin: url.origin, shopBase });
+    const ship = resolveShipChoice(band, await loadLockers(env, url.origin), form.get('ship'));
+    if (!ship) return back('saatmine');
+    const r = await startCheckout(env, { band, product, variant, qty, ship, origin: url.origin, shopBase });
     if (r.url) return new Response(null, { status: 303, headers: { Location: r.url, 'Cache-Control': 'no-store' } });
     return back(r.error === 'otsas' ? 'otsas' : 'viga');
   }

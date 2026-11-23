@@ -1,6 +1,7 @@
 // Poe lehed: admin-paneel (pood, toode) ja avalik pood (tootekaardid, toote leht, aitäh).
 import { esc, page } from './render.js';
 import { formatEur, available, MAX_PRODUCTS, MAX_PRODUCT_IMAGES, MAX_QTY } from './shop.js';
+import { CARRIERS, PICKUP_LABEL, shipSelectHtml, shipLabel } from './shipping.js';
 
 const ADMIN_MSGS = {
   'stripe-ok': ['ok', 'Stripe on ühendatud ja müük on lubatud.'],
@@ -14,6 +15,9 @@ const ADMIN_MSGS = {
   piir: ['', `Ühel bändil saab olla kuni ${MAX_PRODUCTS} toodet.`],
   pildikustutatud: ['ok', 'Pilt eemaldatud.'],
   broneeritud: ['', 'Mõne suuruse kogust ei saanud vähendada alla pooleliolevate ostude.'],
+  saatmine: ['ok', 'Saatmisviisid salvestatud.'],
+  saatehind: ['', 'Saatehind peab olema 0 kuni 50 € (tühi = ei paku).'],
+  saadetud: ['ok', 'Tellimus märgitud saadetuks. Ostja saab teate.'],
 };
 
 function note(code) {
@@ -54,12 +58,35 @@ export function shopAdminPage({ user, band, products, orders, productUrl, msg, s
     : '<p class="muted">Tooteid veel pole.</p>';
 
   const orderRows = orders.length
-    ? `<ul class="blist">${orders
-        .map(
-          (o) => `<li><div><b>${esc(o.product_name)}${o.variant_label ? ` (${esc(o.variant_label)})` : ''}</b> × ${o.qty} · ${formatEur(o.unit_cents * o.qty)} <span class="tagst">${STATUS[o.status] || esc(o.status)}</span><br><span class="small">${esc(o.created_at)} UTC${o.buyer_email ? ` · ${esc(o.buyer_name || '')} ${esc(o.buyer_email)}` : ''}</span></div></li>`
-        )
+    ? `<ul class="blist orders">${orders
+        .map((o) => {
+          const state = o.status !== 'paid' ? STATUS[o.status] || esc(o.status) : o.shipped_at ? 'saadetud' : 'saata';
+          const buyer = [o.buyer_name, o.buyer_email, o.buyer_phone].filter(Boolean).map(esc).join(' · ');
+          const ship = o.ship_method ? `<br><span class="small">${esc(shipLabel(o))}</span>` : '';
+          const action =
+            o.status === 'paid' && !o.shipped_at
+              ? `<form method="post" action="/admin/b/${esc(s)}/tellimus/${esc(o.id)}/saadetud" class="row" style="gap:6px;margin-top:6px">${
+                  o.ship_method && o.ship_method !== 'pickup' ? '<input type="text" name="tracking" maxlength="60" placeholder="Jälgimiskood (valikuline)" aria-label="Jälgimiskood" style="flex:1;min-width:10em">' : ''
+                }<button class="small">Märgi saadetuks</button></form>`
+              : o.shipped_at
+                ? `<br><span class="small">Saadetud ${esc(o.shipped_at)} UTC${o.tracking ? ` · kood ${esc(o.tracking)}` : ''}</span>`
+                : '';
+          return `<li><div><b>${esc(o.product_name)}${o.variant_label ? ` (${esc(o.variant_label)})` : ''}</b> × ${o.qty} · ${formatEur(o.unit_cents * o.qty + (o.ship_cents || 0))} <span class="tagst">${state}</span><br><span class="small">${esc(o.created_at)} UTC${buyer ? ` · ${buyer}` : ''}</span>${ship}${action}</div></li>`;
+        })
         .join('')}</ul>`
     : '<p class="muted">Tellimusi veel pole.</p>';
+
+  const price = (c) => (c === null || c === undefined ? '' : (c / 100).toFixed(2).replace('.', ','));
+  const shipCard = `<div class="card"><h2>Saatmine</h2>
+<form method="post" action="/admin/b/${esc(s)}/saatmine">
+<p class="small">Kirjuta hind, kui pakud seda viisi (0 = tasuta). Tühi = ei paku. Pakid saadad ise vedaja eraklienditeenusega.</p>
+${Object.entries(CARRIERS)
+  .map(([k, c]) => `<label class="field"><span>${esc(c.label)} (€)</span><input type="text" name="${k}" value="${esc(price(band[c.col]))}" inputmode="decimal" placeholder="nt 3,50 — tühi = ei paku"></label>`)
+  .join('')}
+<label class="row" style="margin-bottom:6px"><input type="checkbox" name="pickup" value="1"${band.ship_pickup ? ' checked' : ''} style="width:auto"> ${esc(PICKUP_LABEL)} — tasuta</label>
+<p class="small">Kui ükski viis pole valitud, ostja saatmist ei vali (nt digitaalne toode).</p>
+<p><button>Salvesta saatmine</button></p>
+</form></div>`;
 
   const html = `<main class="wrap adm">
 <p class="small"><a href="/admin/b/${esc(s)}">← ${esc(band.name)}</a></p>
@@ -72,7 +99,8 @@ ${products.length < MAX_PRODUCTS ? `<form method="post" action="/admin/b/${esc(s
 <label class="field" style="flex:1;margin:0"><span>Hind (€)</span><input type="text" name="price" required inputmode="decimal" placeholder="25"></label>
 <button>Lisa toode</button></form>` : ''}
 </div>
-<div class="card"><h2>Viimased tellimused</h2>${orderRows}<p class="small">Pakiautomaadid ja tellimuskirjad lisanduvad järgmises etapis.</p></div>
+${shipCard}
+<div class="card"><h2>Tellimused</h2>${orderRows}<p class="small">Uuest tellimusest saad kirja. Kui märgid tellimuse saadetuks, saab ostja teate.</p></div>
 </main>`;
   return adminShell({ title: `Pood — ${band.name}`, user, productUrl, html });
 }
@@ -134,7 +162,7 @@ export function shopSection({ products, shopHref }) {
     .join('')}</ul></section>`;
 }
 
-export function productPublicPage({ band, product, productUrl, bandHref, shopHref, notice, noindex }) {
+export function productPublicPage({ band, product, productUrl, bandHref, shopHref, notice, noindex, lockers }) {
   const opts = product.variants.filter((v) => available(v) > 0);
   const soldOut = !opts.length;
   const desc = String(product.description || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -150,18 +178,19 @@ ${desc.map((p) => `<p>${esc(p)}</p>`).join('')}
 ${soldOut ? '<p class="note">Otsas.</p>' : `<form method="post" action="${esc(shopHref(`/${product.id}/osta`))}" class="card">
 ${opts.length === 1 && !opts[0].label ? `<input type="hidden" name="variant" value="${opts[0].id}">` : `<label class="field"><span>Suurus</span><select name="variant" required>${opts.map((v) => `<option value="${v.id}">${esc(v.label || '—')}${available(v) <= 3 ? ` (alles ${available(v)})` : ''}</option>`).join('')}</select></label>`}
 <label class="field"><span>Kogus</span><select name="qty">${Array.from({ length: Math.min(MAX_QTY, Math.max(...opts.map(available))) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>
+${lockers ? shipSelectHtml(band, lockers) : ''}
 <button>Osta</button>
 <p class="small">Makse toimub Stripe'i turvalisel lehel. Raha läheb otse bändile.</p>
 </form>`}
 </div></div>
 </main>`;
-  return page({ title: `${product.name} — ${band.name}`, description: desc[0] || product.name, noindex, body: { html, productUrl } });
+  return page({ title: `${product.name} — ${band.name}`, description: desc[0] || product.name, noindex, body: { html, productUrl }, scripts: lockers ? ['/static/pood.js?v=1'] : [] });
 }
 
 export function thanksPage({ band, order, productUrl, bandHref, noindex }) {
   const body =
     order.status === 'paid'
-      ? `<h1>Aitäh!</h1><p>Makse on tehtud: <b>${esc(order.product_name)}${order.variant_label ? ` (${esc(order.variant_label)})` : ''}</b> × ${order.qty}, kokku ${formatEur(order.unit_cents * order.qty)}.</p><p>Tellimus on jõudnud bändi ${esc(band.name)} Stripe'i kontole. Küsimuste korral võta bändiga ühendust.</p>`
+      ? `<h1>Aitäh!</h1><p>Makse on tehtud: <b>${esc(order.product_name)}${order.variant_label ? ` (${esc(order.variant_label)})` : ''}</b> × ${order.qty}, kokku ${formatEur(order.unit_cents * order.qty + (order.ship_cents || 0))}${order.ship_cents ? ` (sh saatmine ${formatEur(order.ship_cents)})` : ''}.</p>${order.ship_method ? `<p>Kättesaamine: ${esc(shipLabel(order))}</p>` : ''}<p>Tellimus on jõudnud bändi ${esc(band.name)} Stripe'i kontole. Bänd saab tellimusest kirja ja sina saad kinnituse oma e-postile.</p>`
       : order.status === 'pending'
         ? '<h1>Makse kinnitamine käib</h1><p>Värskenda lehte mõne hetke pärast.</p>'
         : '<h1>Makset ei toimunud</h1><p>Raha ei võetud. Võid uuesti proovida.</p>';

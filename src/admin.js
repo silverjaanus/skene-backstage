@@ -199,7 +199,7 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   }
 
   // Pood (osa C)
-  const sm = path.match(/^\/admin\/b\/([a-z0-9-]{2,40})(\/(?:pood|stripe|stripe\/tagasi|tooted|toode\/\d{1,9}(?:\/(?:pilt|pilt-eemalda|kustuta))?))$/);
+  const sm = path.match(/^\/admin\/b\/([a-z0-9-]{2,40})(\/(?:pood|stripe|stripe\/tagasi|tooted|saatmine|tellimus\/[A-Za-z0-9_-]{10,40}\/saadetud|toode\/\d{1,9}(?:\/(?:pilt|pilt-eemalda|kustuta))?))$/);
   if (sm) {
     const sband = await memberBand(env, user.id, sm[1]);
     if (!sband) return redirect('/admin');

@@ -3,6 +3,8 @@ import { stripe, stripeV2 } from './stripe.js';
 import { parsePrice, loadProduct, MAX_PRODUCTS, MAX_PRODUCT_IMAGES } from './shop.js';
 import { saveProductImage, removeProductImages } from './images.js';
 import { shopAdminPage, productAdminPage } from './views-shop.js';
+import { parseShipPrice } from './shipping.js';
+import { sendShippedMail } from './orders.js';
 
 function redirect(to) {
   return new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
@@ -64,7 +66,8 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
           (SELECT coalesce(sum(sold), 0) FROM variants WHERE product_id = p.id) AS sold_total
          FROM products p WHERE band_id = ? ORDER BY position, id`
       ).bind(band.id).all(),
-      env.DB.prepare("SELECT * FROM orders WHERE band_id = ? AND status IN ('paid', 'pending') ORDER BY created_at DESC LIMIT 30").bind(band.id).all(),
+      // Makstud tellimused: saatmata ees, siis uuemad. Ootel (makse pooleli) tellimusi ei näidata.
+      env.DB.prepare("SELECT * FROM orders WHERE band_id = ? AND status = 'paid' ORDER BY (shipped_at IS NULL) DESC, paid_at DESC LIMIT 50").bind(band.id).all(),
     ]);
     return { page: shopAdminPage({ user, band, products, orders, productUrl, msg: url.searchParams.get('ok'), stripeReady: !!env.STRIPE_SECRET_KEY }) };
   }
@@ -85,6 +88,30 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
     } catch (e) {
       return { response: redirect(`${base}/pood?ok=stripe-viga`) };
     }
+  }
+
+  if (sub === '/saatmine' && method === 'POST') {
+    const form = await request.formData();
+    const omniva = parseShipPrice(form.get('omniva'));
+    const dpd = parseShipPrice(form.get('dpd'));
+    if (omniva === undefined || dpd === undefined) return { response: redirect(`${base}/pood?ok=saatehind`) };
+    await env.DB.prepare('UPDATE bands SET ship_omniva_cents = ?, ship_dpd_cents = ?, ship_pickup = ? WHERE id = ?')
+      .bind(omniva, dpd, form.get('pickup') === '1' ? 1 : 0, band.id)
+      .run();
+    return { response: redirect(`${base}/pood?ok=saatmine`) };
+  }
+
+  const so = sub.match(/^\/tellimus\/([A-Za-z0-9_-]{10,40})\/saadetud$/);
+  if (so && method === 'POST') {
+    const form = await request.formData();
+    const tracking = clip(form.get('tracking'), 60).replace(/[^\p{L}\p{N} ._/-]/gu, '') || null;
+    const row = await env.DB.prepare(
+      "UPDATE orders SET shipped_at = datetime('now'), tracking = ?, updated_at = datetime('now') WHERE id = ? AND band_id = ? AND status = 'paid' AND shipped_at IS NULL RETURNING id"
+    )
+      .bind(tracking, so[1], band.id)
+      .first();
+    if (row) await sendShippedMail(env, row.id);
+    return { response: redirect(`${base}/pood?ok=saadetud`) };
   }
 
   if (sub === '/tooted' && method === 'POST') {

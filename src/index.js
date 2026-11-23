@@ -14,11 +14,12 @@ import { handleShop } from './shop-public.js';
 import { listShop, handleStripeEvent, sweepPending } from './shop.js';
 import { shopSection } from './views-shop.js';
 import { verifyWebhook } from './stripe.js';
+import { retryMails } from './orders.js';
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'none'; img-src 'self' https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; img-src 'self' https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
@@ -150,6 +151,11 @@ export default {
   // Iga 15 minuti järel: ootel tellimused, mille teade jäi tulemata, kontrollitakse Stripe'ist üle
   async scheduled(event, env, ctx) {
     if (!env.STRIPE_SECRET_KEY) return;
-    ctx.waitUntil(sweepPending(env).then((n) => n && console.log('varukoristus: kontrollitud', n)));
+    ctx.waitUntil(
+      sweepPending(env)
+        .then((n) => n && console.log('varukoristus: kontrollitud', n))
+        .then(() => retryMails(env))
+        .then((n) => n && console.log('kirjade kordus', n))
+    );
   },
 };

@@ -8,13 +8,15 @@ const origin = new URL(PRODUCT).origin;
 const page = await (await fetch(PRODUCT)).text();
 const variant = page.match(/name="variant" value="(\d+)"/)?.[1];
 if (!variant) throw new Error('Variant puudub (kas toode on otsas?)');
+// Kui bänd pakub saatmist, vali esimene automaat (või "kokkuleppel")
+const ship = page.match(/<option value="((?:omniva|dpd):[A-Za-z0-9]+|pickup)"/)?.[1] || '';
 
 const buy = () =>
   fetch(`${PRODUCT}/osta`, {
     method: 'POST',
     redirect: 'manual',
     headers: { Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ variant, qty: '1' }),
+    body: new URLSearchParams({ variant, qty: '1', ship }),
   }).then((r) => ({ status: r.status, location: r.headers.get('location') || '' }));
 
 const results = await Promise.all([buy(), buy()]);

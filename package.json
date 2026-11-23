@@ -8,6 +8,7 @@
     "dev": "wrangler dev",
     "deploy": "node scripts/deploy.mjs",
     "test": "node --test \"test/**/*.test.js\"",
+    "automaadid": "node scripts/automaadid.mjs",
     "db:migrate:local": "wrangler d1 migrations apply bandilehed --local",
     "db:migrate:remote": "wrangler d1 migrations apply bandilehed --remote",
     "db:seed:local": "wrangler d1 execute bandilehed --local --file=seed/synghus.sql",
