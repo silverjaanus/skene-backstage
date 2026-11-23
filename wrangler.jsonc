@@ -1,0 +1,41 @@
+{
+  // Skene Backstage. Osa A: töötab testaadressil *.workers.dev (bändi leht /b/<bänd>).
+  // Pärast osa 0 (skene.info DNS Cloudflare'is) lisanduvad marsruudid
+  // backstage.skene.info/* ja *.skene.info/* (vt PLAAN.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bandilehed",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bandilehed",
+      "database_id": "4c923709-fa38-46ad-b78e-5ca3c772cd4f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PILDID",
+      "bucket_name": "bandilehed-pildid"
+    }
+  ],
+  "vars": {
+    "PRODUCT_HOST": "backstage.skene.info",
+    "BAND_DOMAIN": "skene.info",
+    "EVENTS_URL": "https://www.skene.info/api/events.json"
+  },
+  // Ootel tellimuste varukoristus (src/shop.js sweepPending)
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

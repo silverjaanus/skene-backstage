@@ -1,0 +1,107 @@
+// Skene Backstage admin-paneel: aadressi soovitus, linkide read ja piltide üleslaadimine.
+(function () {
+  // Sama reegel mis serveris (src/names.js)
+  function slugify(name) {
+    return String(name || '')
+      .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase().replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-')
+      .slice(0, 40).replace(/-+$/g, '');
+  }
+
+  // --- Uue lehe aadress ---
+  var nameIn = document.querySelector('[data-slug-from]');
+  var slugIn = document.querySelector('[data-slug]');
+  var status = document.querySelector('[data-slug-status]');
+  var touched = false;
+  var timer;
+  function check() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var s = slugIn.value;
+      if (!s) { status.textContent = ''; return; }
+      fetch('/admin/nimi?s=' + encodeURIComponent(s), { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          status.textContent = j.ok ? 'Vaba: ' + j.preview : j.reason;
+          status.setAttribute('data-ok', j.ok ? '1' : '0');
+        })
+        .catch(function () { status.textContent = ''; });
+    }, 300);
+  }
+  if (slugIn && status) {
+    slugIn.addEventListener('input', function () { touched = true; slugIn.value = slugIn.value.toLowerCase(); check(); });
+    if (nameIn) nameIn.addEventListener('input', function () { if (!touched) { slugIn.value = slugify(nameIn.value); check(); } });
+  }
+
+  // --- Linkide read: üles, alla, eemalda, lisa ---
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    e.preventDefault();
+    var act = b.getAttribute('data-act');
+    if (act === 'add') {
+      var list = document.getElementById(b.getAttribute('data-list'));
+      var tpl = list.querySelector('.lrow');
+      var c = tpl.cloneNode(true);
+      c.hidden = false;
+      c.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+      list.appendChild(c);
+      c.querySelector('input').focus();
+      return;
+    }
+    var row = b.closest('.lrow');
+    if (!row) return;
+    if (act === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+    if (act === 'down' && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+    if (act === 'del') { row.querySelectorAll('input').forEach(function (i) { i.value = ''; }); row.hidden = true; }
+  });
+
+  // --- Pildid: vähendame brauseris ja laadime üles ---
+  function load(file) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { res(img); };
+      img.onerror = function () { rej(new Error('Seda faili ei saa pildina avada. Proovi JPEG- või PNG-pilti.')); };
+      img.src = u;
+    });
+  }
+  function toBlob(img, max) {
+    var s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s);
+    c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise(function (res) { c.toBlob(res, 'image/webp', 0.82); }).then(function (b) {
+      if (b && b.type === 'image/webp') return b;
+      return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.85); });
+    });
+  }
+  document.querySelectorAll('input[type=file][data-kind]').forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var kind = inp.getAttribute('data-kind');
+      var msg = document.querySelector('[data-img-msg="' + kind + '"]');
+      msg.textContent = 'Töötlen pilti…';
+      inp.disabled = true;
+      var fd = new FormData();
+      fd.append('liik', kind);
+      load(f)
+        .then(function (img) {
+          if (kind === 'photo') {
+            return Promise.all([toBlob(img, 1600), toBlob(img, 800)]).then(function (b) { fd.append('suur', b[0], 'suur'); fd.append('vaike', b[1], 'vaike'); });
+          }
+          return toBlob(img, kind === 'product' ? 1200 : 800).then(function (b) { fd.append('suur', b, 'suur'); });
+        })
+        .then(function () {
+          msg.textContent = 'Laen üles…';
+          return fetch(inp.getAttribute('data-url'), { method: 'POST', body: fd, credentials: 'same-origin' });
+        })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || 'Üleslaadimine ebaõnnestus.'); }); })
+        .then(function () { msg.textContent = 'Valmis.'; location.reload(); })
+        .catch(function (err) { msg.textContent = err.message; inp.disabled = false; inp.value = ''; });
+    });
+  });
+})();
