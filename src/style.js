@@ -63,7 +63,15 @@ h2{font-size:1.9rem;line-height:1;text-transform:uppercase;margin-bottom:14px}
 .field{display:block;margin:0 0 14px}
 .field>span{display:block;font-weight:700;margin-bottom:4px}
 .field small{display:block;color:var(--hall);font-size:13px;margin-top:3px}
-input[type=text],input[type=email],input[type=url],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--tint);background:#fff;color:var(--tint);border-radius:0}
+.shipres{list-style:none;margin:4px 0 8px;padding:0;border:2px solid var(--tint);border-top:0;background:#fff}
+.shipres li{border-top:1px solid #E2DED2}
+.shipres li:first-child{border-top:0}
+.shipres button{display:block;width:100%;text-align:left;font:inherit;font-size:15px;padding:10px 12px;background:#fff;color:var(--tint);border:0;cursor:pointer}
+.shipres button:hover,.shipres button:focus{background:var(--paber)}
+.shipres .none{padding:10px 12px;color:var(--hall);font-size:14px}
+.shipchosen{margin:6px 0 10px;padding:10px 12px;border-left:4px solid var(--paatina,#2C5B54);background:#fff;font-weight:700}
+.shipor{margin:4px 0}
+input[type=text],input[type=email],input[type=url],input[type=search],textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--tint);background:#fff;color:var(--tint);border-radius:0}
 textarea{min-height:140px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:3px solid var(--bri);outline-offset:1px}
 button,.btn{font:inherit;font-weight:700;padding:11px 16px;border:2px solid var(--tint);background:var(--tint);color:var(--paber);cursor:pointer;text-decoration:none;display:inline-block;border-radius:0}

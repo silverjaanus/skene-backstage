@@ -85,12 +85,17 @@ export function shipSelectHtml(band, lockers) {
     .join('');
   const pickup = methods.find((m) => m.method === 'pickup');
   const carriers = methods.filter((m) => m.method !== 'pickup').map((m) => `${m.label} ${price(m.cents)}`);
-  return `<label class="field"><span>Kättesaamine</span>
-${towns.size ? '<input type="search" class="shipq" placeholder="Otsi automaati (nt Tartu, Kristiine)" aria-label="Otsi automaati" hidden>' : ''}
-<select name="ship" required class="shipsel">
+  return `<div class="field shipbox"><span>Kättesaamine</span>
+${towns.size ? `<div class="shipsearch" hidden>
+<input type="search" class="shipq" placeholder="Kirjuta linn või automaadi nimi, nt Tartu" aria-label="Otsi pakiautomaati" autocomplete="off">
+<ul class="shipres" role="listbox" aria-label="Leitud automaadid" hidden></ul>
+<p class="shipchosen" aria-live="polite" hidden></p>
+<p class="small shipor">või vali nimekirjast:</p>
+</div>` : ''}
+<select name="ship" required class="shipsel" aria-label="Kättesaamine">
 <option value="">— vali —</option>
 ${pickup ? `<option value="pickup">${esc(PICKUP_LABEL)} (tasuta)</option>` : ''}
 ${groups}
-</select></label>
+</select></div>
 ${carriers.length ? `<p class="small">${esc(carriers.join(' · '))}. Automaat saadab paki koodi sinu telefonile, seepärast küsib makseleht telefoninumbrit.</p>` : ''}`;
 }

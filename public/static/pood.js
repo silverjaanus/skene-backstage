@@ -1,39 +1,67 @@
-// Tootelehe pakiautomaadi otsing. Ilma selleta töötab tavaline valikukast (server koostab selle).
+// Tootelehe pakiautomaadi otsing: tulemused ilmuvad kirjutamise ajal lahtri alla, klõps valib automaadi.
+// Ilma JavaScriptita jääb alles tavaline valikukast (server koostab selle).
 (function () {
   var sel = document.querySelector('select.shipsel');
-  var q = document.querySelector('input.shipq');
-  if (!sel || !q) return;
-  // Esimesed valikud ("— vali —", kokkuleppel) jäävad alati alles; grupid (asulad) filtreeritakse.
-  var fixed = Array.prototype.filter.call(sel.children, function (el) { return el.tagName === 'OPTION'; });
-  var groups = Array.prototype.filter.call(sel.children, function (el) { return el.tagName === 'OPTGROUP'; }).map(function (g) {
-    return {
-      label: g.label,
-      opts: Array.prototype.map.call(g.children, function (o) { return { value: o.value, text: o.textContent }; }),
-    };
-  });
+  var box = document.querySelector('.shipsearch');
+  if (!sel || !box) return;
+  var q = box.querySelector('.shipq');
+  var res = box.querySelector('.shipres');
+  var chosen = box.querySelector('.shipchosen');
+  var MAX = 8;
   var norm = function (s) { return s.toLocaleLowerCase('et').normalize('NFD').replace(/[̀-ͯ]/g, ''); };
-  function render(term) {
-    var t = norm(term.trim());
-    var keep = sel.value;
-    while (sel.firstChild) sel.removeChild(sel.firstChild);
-    fixed.forEach(function (o) { sel.appendChild(o); });
-    groups.forEach(function (g) {
-      var townHit = !t || norm(g.label).indexOf(t) !== -1;
-      var opts = townHit ? g.opts : g.opts.filter(function (o) { return norm(o.text).indexOf(t) !== -1; });
-      if (!opts.length) return;
-      var og = document.createElement('optgroup');
-      og.label = g.label;
-      opts.forEach(function (o) {
-        var el = document.createElement('option');
-        el.value = o.value;
-        el.textContent = o.text;
-        og.appendChild(el);
-      });
-      sel.appendChild(og);
-    });
-    sel.value = keep;
-    if (sel.value !== keep) sel.value = '';
+
+  // Kõik valikud koos asulaga (otsitakse nii asula kui nime järgi)
+  var all = [];
+  Array.prototype.forEach.call(sel.querySelectorAll('option'), function (o) {
+    if (!o.value) return;
+    var town = o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : '';
+    var text = o.textContent + (town ? ' — ' + town : '');
+    all.push({ value: o.value, text: text, key: norm(text) });
+  });
+
+  function showChosen() {
+    var hit = all.filter(function (a) { return a.value === sel.value; })[0];
+    chosen.hidden = !hit;
+    chosen.textContent = hit ? 'Valitud: ' + hit.text : '';
   }
-  q.hidden = false;
-  q.addEventListener('input', function () { render(q.value); });
+
+  function render() {
+    var words = norm(q.value).split(/\s+/).filter(Boolean);
+    while (res.firstChild) res.removeChild(res.firstChild);
+    if (!words.length) { res.hidden = true; return; }
+    var hits = all.filter(function (a) { return words.every(function (w) { return a.key.indexOf(w) !== -1; }); });
+    if (!hits.length) {
+      var li = document.createElement('li');
+      li.className = 'none';
+      li.textContent = 'Ei leidnud. Proovi linna või poe nime.';
+      res.appendChild(li);
+    }
+    hits.slice(0, MAX).forEach(function (a) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.textContent = a.text;
+      b.addEventListener('click', function () {
+        sel.value = a.value;
+        q.value = '';
+        res.hidden = true;
+        showChosen();
+      });
+      li.appendChild(b);
+      res.appendChild(li);
+    });
+    if (hits.length > MAX) {
+      var more = document.createElement('li');
+      more.className = 'none';
+      more.textContent = 'Veel ' + (hits.length - MAX) + ' vastet — täpsusta otsingut.';
+      res.appendChild(more);
+    }
+    res.hidden = false;
+  }
+
+  box.hidden = false;
+  q.addEventListener('input', render);
+  sel.addEventListener('change', showChosen);
+  showChosen();
 })();

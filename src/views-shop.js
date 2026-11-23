@@ -184,7 +184,7 @@ ${lockers ? shipSelectHtml(band, lockers) : ''}
 </form>`}
 </div></div>
 </main>`;
-  return page({ title: `${product.name} — ${band.name}`, description: desc[0] || product.name, noindex, body: { html, productUrl }, scripts: lockers ? ['/static/pood.js?v=1'] : [] });
+  return page({ title: `${product.name} — ${band.name}`, description: desc[0] || product.name, noindex, body: { html, productUrl }, scripts: lockers ? ['/static/pood.js?v=2'] : [] });
 }
 
 export function thanksPage({ band, order, productUrl, bandHref, noindex }) {
