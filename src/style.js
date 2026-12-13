@@ -86,6 +86,11 @@ button:hover,.btn:hover{background:var(--accent);border-color:var(--accent);colo
 .note.ok{border-color:var(--paatina,#2C5B54)}
 .warn{color:#A4161A;font-weight:700}
 .shiptext[hidden]{display:none}
+.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.footlinks{margin-bottom:6px}
+.legal h2{margin-top:1.6em}
+.legal ul{padding-left:1.2em}
+.legal li{margin:.3em 0}
 .thumb{display:block;max-width:100%;height:auto;max-height:220px;border:2px solid var(--tint);margin:6px 0}
 .blist{list-style:none;padding:0;margin:0 0 18px}
 .blist li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--joon);flex-wrap:wrap}

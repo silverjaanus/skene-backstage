@@ -11,6 +11,7 @@ const NOTICES = {
   katkestatud: 'Ost katkestati. Raha ei võetud.',
   viga: 'Makselehte ei õnnestunud avada. Proovi hetke pärast uuesti.',
   saatmine: 'Vali, kuidas soovid asja kätte saada.',
+  liiga: 'Sul on juba mitu pooleli ostu. Lõpeta või katkesta need või proovi 30 minuti pärast uuesti.',
   automaat: 'Kirjuta, millisesse Smartposti automaati pakk saata (automaadi nimi ja linn).',
 };
 
@@ -69,9 +70,10 @@ export async function handleShop(request, env, url, { band, sub, productUrl, ban
     const ship = resolveShipChoice(band, await loadLockers(env, url.origin), form.get('ship'), form.get('ship_text'));
     if (!ship) return back('saatmine');
     if (ship.error) return back('automaat');
-    const r = await startCheckout(env, { band, product, variant, qty, ship, origin: url.origin, shopBase });
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const r = await startCheckout(env, { band, product, variant, qty, ship, origin: url.origin, shopBase, ip });
     if (r.url) return new Response(null, { status: 303, headers: { Location: r.url, 'Cache-Control': 'no-store' } });
-    return back(r.error === 'otsas' ? 'otsas' : 'viga');
+    return back(r.error === 'otsas' || r.error === 'liiga' ? r.error : 'viga');
   }
 
   return new Response('Method Not Allowed', { status: 405 });

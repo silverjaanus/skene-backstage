@@ -103,18 +103,25 @@ export function checkoutShipping(ship) {
   };
 }
 
+export const MAX_PENDING_PER_IP = 3;
+
 // Ostunupp: broneering + makseleht bändi Stripe'i kontol. ship = resolveShipChoice() tulemus. Tagastab { url } või { error }.
-export async function startCheckout(env, { band, product, variant, qty, ship, origin, shopBase }) {
+export async function startCheckout(env, { band, product, variant, qty, ship, origin, shopBase, ip = '' }) {
   if (!band.stripe_account_id || !band.stripe_charges_enabled) return { error: 'Pood ei ole praegu avatud.' };
+  // Laoseisu kinnihoidmise vastu: ühelt IP-lt korraga kuni MAX_PENDING_PER_IP pooleliolevat ostu
+  if (ip) {
+    const { n } = await env.DB.prepare("SELECT count(*) AS n FROM orders WHERE ip = ? AND status = 'pending' AND created_at > datetime('now', '-40 minutes')").bind(ip).first();
+    if (n >= MAX_PENDING_PER_IP) return { error: 'liiga' };
+  }
   if (!(await reserve(env, variant.id, qty))) return { error: 'otsas' };
 
   const orderId = randomToken(16);
   await env.DB.prepare(
     `INSERT INTO orders (id, band_id, product_id, variant_id, product_name, variant_label, qty, unit_cents, stripe_account_id,
-       ship_method, ship_point_id, ship_point_name, ship_cents, site_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       ship_method, ship_point_id, ship_point_name, ship_cents, site_origin, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(orderId, band.id, product.id, variant.id, product.name, variant.label || '', qty, product.price_cents, band.stripe_account_id,
-      ship?.method || null, ship?.pointId || null, ship?.pointName || null, ship?.cents || 0, origin)
+      ship?.method || null, ship?.pointId || null, ship?.pointName || null, ship?.cents || 0, origin, ip || null)
     .run();
 
   const image = product.images?.[0] ? new URL(product.images[0].url, origin).href : undefined;

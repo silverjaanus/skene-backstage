@@ -10,8 +10,11 @@ import { loginPage, confirmPage, dashboardPage, editPage, previewBanner } from '
 import { saveUpload, removeImage } from './images.js';
 import { eventsForBand } from './events.js';
 import { handleShopAdmin } from './shop-admin.js';
+import { termsPage, privacyPage, reportPage } from './legal.js';
+import { handleReport, handlePlatform, isPlatformAdmin } from './platform.js';
 
 export const MAX_BANDS_PER_USER = 5;
+export const MAX_NEW_BANDS_PER_DAY = 3;
 const MAX_LINKS = { listen: 15, social: 10 };
 const ADMIN_CSP = "default-src 'none'; img-src 'self' blob: data: https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self' https://connect.stripe.com; base-uri 'none'; frame-ancestors 'none'";
 // Testaadressil saab ilma kirjata sisse logida ainult nende aadressidega (päris kontodele ligi ei pääse)
@@ -83,6 +86,11 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   const secure = url.protocol === 'https:';
 
   if (method === 'POST' && !sameOrigin(request, url)) return new Response('Keelatud', { status: 403 });
+
+  // --- Avalikud lehed: tingimused, privaatsus, teatamine ---
+  if (path === '/tingimused' && method === 'GET') return html(termsPage(env, productUrl));
+  if (path === '/privaatsus' && method === 'GET') return html(privacyPage(env, productUrl));
+  if (path === '/teata' && (method === 'GET' || method === 'POST')) return handleReport(request, env, url, { productUrl, html, reportPage });
 
   // --- Sisselogimine ---
   if (path === '/login' && method === 'GET') {
@@ -169,8 +177,20 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
     )
       .bind(user.id)
       .all();
-    const err = { slug: 'Aadress pole vaba või pole lubatud.', name: 'Nimi on puudu.', max: 'Lehtede piir on täis.' }[url.searchParams.get('viga')];
-    return html(dashboardPage({ user, bands, bandHref, productUrl, error: err, maxBands: MAX_BANDS_PER_USER }));
+    const err = {
+      slug: 'Aadress pole vaba või pole lubatud.',
+      name: 'Nimi on puudu.',
+      max: 'Lehtede piir on täis.',
+      paev: `Ööpäevas saab teha kuni ${MAX_NEW_BANDS_PER_DAY} uut lehte. Proovi homme uuesti.`,
+    }[url.searchParams.get('viga')];
+    return html(dashboardPage({ user, bands, bandHref, productUrl, error: err, maxBands: MAX_BANDS_PER_USER, platform: isPlatformAdmin(env, user) }));
+  }
+
+  // Platvormi haldus (ainult PLATFORM_ADMINS)
+  if (path === '/admin/platvorm' || path.startsWith('/admin/platvorm/')) {
+    if (!isPlatformAdmin(env, user)) return html('<!doctype html><p>Ei leitud</p>', { status: 404 });
+    const r = await handlePlatform(request, env, url, { user, productUrl, bandHref, html, redirect });
+    return r || html('<!doctype html><p>Ei leitud</p>', { status: 404 });
   }
 
   if (path === '/admin/nimi' && method === 'GET') {
@@ -186,6 +206,8 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
     if (!name) return redirect('/admin?viga=name');
     const { n } = await env.DB.prepare('SELECT count(*) AS n FROM band_members WHERE user_id = ?').bind(user.id).first();
     if (n >= MAX_BANDS_PER_USER) return redirect('/admin?viga=max');
+    const { d } = await env.DB.prepare("SELECT count(*) AS d FROM band_members WHERE user_id = ? AND created_at > datetime('now', '-1 day')").bind(user.id).first();
+    if (d >= MAX_NEW_BANDS_PER_DAY) return redirect('/admin?viga=paev');
     if (!(await slugStatus(env, slug)).ok) return redirect('/admin?viga=slug');
     try {
       const band = await env.DB.prepare("INSERT INTO bands (slug, name, feed_names, status) VALUES (?, ?, ?, 'draft') RETURNING id")

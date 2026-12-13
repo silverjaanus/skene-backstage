@@ -16,6 +16,7 @@ import { shopSection } from './views-shop.js';
 import { verifyWebhook } from './stripe.js';
 import { retryMails, handleResendEvent } from './orders.js';
 import { verifyResendWebhook } from './resend-webhook.js';
+import { purgeOld } from './retention.js';
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
@@ -168,13 +169,20 @@ export default {
   },
 
   // Iga 15 minuti järel: ootel tellimused, mille teade jäi tulemata, kontrollitakse Stripe'ist üle
+  // Kord tunnis lisaks: vanade andmete kustutamine (IP 2 päeva, ostja andmed ja teated 12 kuud)
   async scheduled(event, env, ctx) {
-    if (!env.STRIPE_SECRET_KEY) return;
+    const hourly = new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 15;
+    const purge = () => (hourly ? purgeOld(env).then((n) => n && console.log('andmete kustutamine: ridu', n)) : null);
+    if (!env.STRIPE_SECRET_KEY) {
+      ctx.waitUntil(Promise.resolve(purge()));
+      return;
+    }
     ctx.waitUntil(
       sweepPending(env)
         .then((n) => n && console.log('varukoristus: kontrollitud', n))
         .then(() => retryMails(env))
         .then((n) => n && console.log('kirjade kordus', n))
+        .then(purge)
     );
   },
 };

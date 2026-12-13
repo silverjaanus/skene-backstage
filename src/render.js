@@ -44,6 +44,13 @@ function ext(href, text, cls = '') {
   return `<a href="${esc(href)}"${cls ? ` class="${cls}"` : ''} rel="noopener" target="_blank">${text}</a>`;
 }
 
+// Jaluse lingid: tingimused, privaatsus, teatamine (bändi lehelt koos bändi aadressiga)
+function footLinks(body) {
+  const base = String(body.productUrl || '/').replace(/\/?$/, '/');
+  const q = body.reportSlug ? `?b=${encodeURIComponent(body.reportSlug)}${body.reportProduct ? `&p=${encodeURIComponent(body.reportProduct)}` : ''}` : '';
+  return `<div class="footlinks"><a href="${esc(`${base}teata${q}`)}">Teata probleemist</a> · <a href="${esc(`${base}tingimused`)}">Kasutustingimused</a> · <a href="${esc(`${base}privaatsus`)}">Privaatsus</a></div>`;
+}
+
 export function page({ title, description, canonical, image, noindex, body, scripts = [] }) {
   return `<!doctype html>
 <html lang="et">
@@ -73,6 +80,7 @@ ${body.banner ?? ''}
 ${body.html}
 <footer class="foot"><div class="wrap">
 ${body.footer ?? ''}
+${footLinks(body)}
 <div>Leht on tehtud <a href="${esc(body.productUrl)}">Skene Backstage</a>'is · <a href="https://www.skene.info/">skene.info</a> — Eesti UG-muusika ühest kohast${VERSION ? ` · <a href="${SOURCE_URL}/commit/${VERSION}">kood ${VERSION.slice(0, 7)}</a>` : ''}</div>
 </div></footer>
 ${scripts.map((s) => `<script src="${esc(s)}" defer></script>`).join('')}
@@ -153,7 +161,7 @@ ${social.length ? `<section aria-labelledby="jalgi"><h2 id="jalgi">Jälgi ja kir
     canonical,
     image: band.photo_url ? new URL(band.photo_url, origin).href : null,
     noindex,
-    body: { html, productUrl, banner },
+    body: { html, productUrl, banner, reportSlug: band.slug },
   });
 }
 

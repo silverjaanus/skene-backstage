@@ -53,7 +53,7 @@ export function confirmPage({ productUrl, token, error }) {
   return adminPage({ title: 'Logi sisse', productUrl, html: `<main class="wrap"><div class="box">${body}</div></main>` });
 }
 
-export function dashboardPage({ user, bands, bandHref, productUrl, error, maxBands }) {
+export function dashboardPage({ user, bands, bandHref, productUrl, error, maxBands, platform = false }) {
   const list = bands.length
     ? `<ul class="blist">${bands
         .map(
@@ -65,6 +65,7 @@ export function dashboardPage({ user, bands, bandHref, productUrl, error, maxBan
   const canCreate = bands.length < maxBands;
   const html = `<main class="wrap adm">
 <h1>Sinu lehed</h1>
+${platform ? '<p><a class="btn ghost" href="/admin/platvorm">Platvorm: kõik lehed ja teated</a></p>' : ''}
 ${error ? `<p class="note">${esc(error)}</p>` : ''}
 ${list}
 ${canCreate ? `<h2>Uus leht</h2>
@@ -113,9 +114,10 @@ export function editPage({ user, band, links, productUrl, publicUrl, msg, extra 
 <h1>${esc(band.name)}</h1>
 <p class="row"><span class="tagst">${isPublic ? 'avalik' : band.status === 'suspended' ? 'peatatud' : 'mustand'}</span> <span class="small">${esc(publicUrl)}</span></p>
 ${note(msg, extra)}
+${band.status === 'suspended' ? `<p class="note">Leht on peatatud${band.suspended_reason ? `: ${esc(band.suspended_reason)}` : ''}. Leht ja pood ei ole avalikult nähtavad. Küsimuste korral vasta peatamise kirjale.</p>` : ''}
 <div class="card row" style="justify-content:space-between">
 <span class="row"><a class="btn ghost" href="/admin/b/${esc(band.slug)}/eelvaade" target="_blank" rel="noopener">Vaata, milline leht välja näeb</a><a class="btn ghost" href="/admin/b/${esc(band.slug)}/pood">Pood</a></span>
-${band.status === 'suspended' ? '<span class="muted">Leht on peatatud. Kirjuta skene.info-le.</span>' : `<form method="post" action="/admin/b/${esc(band.slug)}/olek"><input type="hidden" name="status" value="${isPublic ? 'draft' : 'public'}"><button${isPublic ? ' class="ghost"' : ''}>${isPublic ? 'Muuda mustandiks' : 'Avalda'}</button></form>`}
+${band.status === 'suspended' ? '<span class="muted">Leht on peatatud.</span>' : `<form method="post" action="/admin/b/${esc(band.slug)}/olek"><input type="hidden" name="status" value="${isPublic ? 'draft' : 'public'}"><button${isPublic ? ' class="ghost"' : ''}>${isPublic ? 'Muuda mustandiks' : 'Avalda'}</button></form>`}
 </div>
 ${imageSlot({ slug: band.slug, kind: 'photo', title: 'Põhipilt', help: 'Suur pilt lehe ülaosas, kõige parem laiuformaadis (nt 3:2). Pilt vähendatakse enne üleslaadimist veebisuuruseks.', current: band.photo_small || band.photo_url })}
 ${imageSlot({ slug: band.slug, kind: 'cover', title: 'Albumi kaanepilt', help: 'Ruudukujuline. Näidatakse uue reliisi juures, kui skene.info-s reliisil oma pilti pole.', current: band.cover_url })}
