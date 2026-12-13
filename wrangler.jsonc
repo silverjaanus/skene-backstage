@@ -1,13 +1,18 @@
 {
-  // Skene Backstage. Osa A: töötab testaadressil *.workers.dev (bändi leht /b/<bänd>).
-  // Pärast osa 0 (skene.info DNS Cloudflare'is) lisanduvad marsruudid
-  // backstage.skene.info/* ja *.skene.info/* (vt PLAAN.md).
+  // Skene Backstage. Päris aadressid: backstage.skene.info (Workeri oma domeen, DNS-kirje teeb Cloudflare)
+  // ja <bänd>.skene.info (marsruut *.skene.info/* + Cloudflare'i DNS-is proksitud metamärgikirje *).
+  // www, rap, klubi ja apex on DNS-is "DNS only" (Vercel), nendeni Worker ei ulatu.
+  // Testaadress *.workers.dev jääb alles (bändi leht /b/<bänd>, Stripe'i testwebhook).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bandilehed",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "backstage.skene.info", "custom_domain": true },
+    { "pattern": "*.skene.info/*", "zone_name": "skene.info" }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
