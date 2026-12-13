@@ -1,5 +1,5 @@
 // Admin-paneeli pood: /admin/b/<bänd>/pood, /stripe, /tooted, /toode/<id>[/pilt|/pilt-eemalda|/kustuta]
-import { stripe, stripeV2 } from './stripe.js';
+import { stripe, stripeV2, shopOpen } from './stripe.js';
 import { parsePrice, loadProduct, MAX_PRODUCTS, MAX_PRODUCT_IMAGES } from './shop.js';
 import { saveProductImage, removeProductImages } from './images.js';
 import { shopAdminPage, productAdminPage } from './views-shop.js';
@@ -53,7 +53,8 @@ async function refreshStripeStatus(env, band) {
   return { ...band, stripe_charges_enabled: acct.charges_enabled ? 1 : 0, stripe_details_submitted: acct.details_submitted ? 1 : 0 };
 }
 
-export async function handleShopAdmin(request, env, url, { user, band, sub, productUrl, bandHref }) {
+export async function handleShopAdmin(request, env, url, { user, band, sub, productUrl, bandHref, test = false }) {
+  const ready = shopOpen(env, test);
   const method = request.method;
   const base = `/admin/b/${band.slug}`;
 
@@ -69,10 +70,11 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
       // Makstud tellimused: saatmata ees, siis uuemad. Ootel (makse pooleli) tellimusi ei näidata.
       env.DB.prepare("SELECT * FROM orders WHERE band_id = ? AND status = 'paid' ORDER BY (shipped_at IS NULL) DESC, paid_at DESC LIMIT 50").bind(band.id).all(),
     ]);
-    return { page: shopAdminPage({ user, band, products, orders, productUrl, msg: url.searchParams.get('ok'), stripeReady: !!env.STRIPE_SECRET_KEY }) };
+    return { page: shopAdminPage({ user, band, products, orders, productUrl, msg: url.searchParams.get('ok'), stripeReady: ready }) };
   }
 
   // Stripe: POST alustab/jätkab, GET = Stripe'i refresh_url (link aegus)
+  if ((sub === '/stripe' || sub === '/stripe/tagasi') && !ready) return { response: redirect(`${base}/pood`) };
   if (sub === '/stripe' && (method === 'POST' || (method === 'GET' && band.stripe_account_id))) {
     try {
       return { response: await stripeOnboarding(env, url, band, user, bandHref) };

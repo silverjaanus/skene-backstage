@@ -13,7 +13,7 @@ import { serveImage } from './images.js';
 import { handleShop } from './shop-public.js';
 import { listShop, handleStripeEvent, sweepPending } from './shop.js';
 import { shopSection } from './views-shop.js';
-import { verifyWebhook } from './stripe.js';
+import { verifyWebhook, shopOpen } from './stripe.js';
 import { retryMails, handleResendEvent } from './orders.js';
 import { verifyResendWebhook } from './resend-webhook.js';
 import { purgeOld } from './retention.js';
@@ -141,6 +141,7 @@ export default {
         if (!band) return html(notFoundPage({ productUrl }), { status: 404, cache: 'public, max-age=60', test });
 
         if (route.kind === 'shop') {
+          if (!shopOpen(env, test)) return html(notFoundPage({ productUrl }), { status: 404, cache: 'no-store', test });
           return await handleShop(request, env, url, {
             band, sub: route.sub, productUrl, bandHref: bandHref(band.slug), shopBase: shopBaseFor(band.slug), test, html,
           });
@@ -148,7 +149,7 @@ export default {
 
         const [{ results: links }, products, events] = await Promise.all([
           env.DB.prepare('SELECT kind, label, url FROM links WHERE band_id = ? ORDER BY kind, position, id').bind(band.id).all(),
-          band.stripe_charges_enabled ? listShop(env, band.id) : Promise.resolve([]),
+          band.stripe_charges_enabled && shopOpen(env, test) ? listShop(env, band.id) : Promise.resolve([]),
           eventsForBand(env.EVENTS_URL, (band.feed_names || band.name).split(',')),
         ]);
         const shopBase = shopBaseFor(band.slug);

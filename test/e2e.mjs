@@ -1,5 +1,5 @@
-// Läbimäng testaadressil või kohalikus serveris. Käivita: node test/e2e.mjs <aadress>
-// Kasutab ainult @test.invalid kontosid (nendega näitab testaadress sisselogimislinki ekraanil).
+// Läbimäng kohalikus serveris (npx wrangler dev --port 8799). Käivita: node test/e2e.mjs http://127.0.0.1:8799
+// Kasutab ainult @test.invalid kontosid (nendega näitab kohalik server sisselogimislinki ekraanil; workers.dev-s enam mitte).
 // Loob ja lõpuks kustutab testlehe.
 import assert from 'node:assert/strict';
 

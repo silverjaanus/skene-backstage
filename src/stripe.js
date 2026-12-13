@@ -3,6 +3,15 @@
 
 const API = 'https://api.stripe.com';
 
+// Kas pood on sellel aadressil avatud? Testaadressil (workers.dev, localhost) töötab ka Stripe'i testvõtmega.
+// Päris aadressil (skene.info) ainult päris võtmega: testvõtmega ei saaks ostja päris kaardiga maksta.
+export function isTestKey(env) {
+  return /^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY || ''));
+}
+export function shopOpen(env, test) {
+  return !!env.STRIPE_SECRET_KEY && (test || !isTestKey(env));
+}
+
 // { a: { b: [1, 2] } } -> "a[b][0]=1&a[b][1]=2"
 export function formEncode(obj, prefix = '', out = []) {
   for (const [k, v] of Object.entries(obj)) {

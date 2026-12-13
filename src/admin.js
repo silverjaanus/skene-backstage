@@ -17,8 +17,11 @@ export const MAX_BANDS_PER_USER = 5;
 export const MAX_NEW_BANDS_PER_DAY = 3;
 const MAX_LINKS = { listen: 15, social: 10 };
 const ADMIN_CSP = "default-src 'none'; img-src 'self' blob: data: https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self' https://connect.stripe.com; base-uri 'none'; frame-ancestors 'none'";
-// Testaadressil saab ilma kirjata sisse logida ainult nende aadressidega (päris kontodele ligi ei pääse)
+// Kohalikus arendusserveris saab ilma kirjata sisse logida ainult nende aadressidega (päris kontodele ligi ei pääse)
 const TEST_EMAIL_RE = /@test\.invalid$/;
+export function isLocalHost(url) {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+}
 
 function html(body, { status = 200, headers = {} } = {}) {
   return new Response(body, {
@@ -117,7 +120,8 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
       .run();
     const link = `${url.origin}/login/kinnita?t=${token}`;
 
-    const allowDevLink = test && TEST_EMAIL_RE.test(email);
+    // Ainult kohalikus arendusserveris: workers.dev on avalik ja jagab andmebaasi päris aadressiga
+    const allowDevLink = isLocalHost(url) && TEST_EMAIL_RE.test(email);
     let devLink = null;
     if (allowDevLink) {
       devLink = link;
@@ -225,7 +229,7 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   if (sm) {
     const sband = await memberBand(env, user.id, sm[1]);
     if (!sband) return redirect('/admin');
-    const r = await handleShopAdmin(request, env, url, { user, band: sband, sub: sm[2], productUrl, bandHref });
+    const r = await handleShopAdmin(request, env, url, { user, band: sband, sub: sm[2], productUrl, bandHref, test });
     if (!r) return html('<!doctype html><p>Ei leitud</p>', { status: 404 });
     return r.page ? html(r.page) : r.response;
   }
