@@ -28,7 +28,7 @@ Avalik kood näitab, mida programm teeb. Kõige kindlam tõend on aga bändi end
 ## Töö
 
 - Testid: `npm test`
-- Kohalik server: `npx wrangler dev --port 8799`
+- Kohalik server: `npm run dev` (port 8799; `--local-upstream` hoiab aadressi kohalikuna, muidu suunaks päris marsruudid päringu `backstage.skene.info` nime alla)
 - Avaldamine: `npm run deploy` (lisab lehe jalusesse versiooni, mis viitab selle repo commit'ile)
 - Andmebaasi muudatus: uus fail `migrations/000N_*.sql`, siis `npm run db:migrate:remote`
 - Saladused (Stripe'i ja e-posti teenuse võtmed) on ainult Cloudflare'i saladustes, mitte selles repos.

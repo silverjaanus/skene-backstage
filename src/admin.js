@@ -11,6 +11,7 @@ import { saveUpload, removeImage } from './images.js';
 import { eventsForBand } from './events.js';
 import { handleShopAdmin } from './shop-admin.js';
 import { termsPage, privacyPage, reportPage } from './legal.js';
+import { guidePage } from './guide.js';
 import { handleReport, handlePlatform, isPlatformAdmin } from './platform.js';
 
 export const MAX_BANDS_PER_USER = 5;
@@ -93,6 +94,7 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   // --- Avalikud lehed: tingimused, privaatsus, teatamine ---
   if (path === '/tingimused' && method === 'GET') return html(termsPage(env, productUrl));
   if (path === '/privaatsus' && method === 'GET') return html(privacyPage(env, productUrl));
+  if (path === '/juhend' && method === 'GET') return html(guidePage(env, productUrl));
   if (path === '/teata' && (method === 'GET' || method === 'POST')) return handleReport(request, env, url, { productUrl, html, reportPage });
 
   // --- Sisselogimine ---

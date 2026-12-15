@@ -1,6 +1,6 @@
 // Osa E läbimäng: tingimused, teatamine, platvormi vaade, peatamine ja taastamine, uute lehtede piirang.
 // Käivita kohalikus serveris, kus PLATFORM_ADMINS sisaldab aadressi admin-kord@test.invalid:
-//   npx wrangler dev --port 8799 --var PLATFORM_ADMINS:admin-kord@test.invalid
+//   npm run dev -- --var PLATFORM_ADMINS:admin-kord@test.invalid
 //   node test/e2e-kord.mjs http://127.0.0.1:8799
 import assert from 'node:assert/strict';
 

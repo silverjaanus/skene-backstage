@@ -48,7 +48,7 @@ function ext(href, text, cls = '') {
 function footLinks(body) {
   const base = String(body.productUrl || '/').replace(/\/?$/, '/');
   const q = body.reportSlug ? `?b=${encodeURIComponent(body.reportSlug)}${body.reportProduct ? `&p=${encodeURIComponent(body.reportProduct)}` : ''}` : '';
-  return `<div class="footlinks"><a href="${esc(`${base}teata${q}`)}">Teata probleemist</a> · <a href="${esc(`${base}tingimused`)}">Kasutustingimused</a> · <a href="${esc(`${base}privaatsus`)}">Privaatsus</a></div>`;
+  return `<div class="footlinks"><a href="${esc(`${base}juhend`)}">Juhend bändidele</a> · <a href="${esc(`${base}teata${q}`)}">Teata probleemist</a> · <a href="${esc(`${base}tingimused`)}">Kasutustingimused</a> · <a href="${esc(`${base}privaatsus`)}">Privaatsus</a></div>`;
 }
 
 export function page({ title, description, canonical, image, noindex, body, scripts = [] }) {
@@ -180,14 +180,15 @@ export function landingPage({ bands, bandHref, productUrl, noindex }) {
     : '';
   const html = `<main class="wrap"><div class="box">
 <h1>Skene Backstage</h1>
-<p>Bändi või artisti koduleht skene.info all: pildid, kuulamiskohad ja kontserdid ühes kohas. Ilma koodita ja tasuta. Hiljem tuleb ka merchipood, kus müügitulu läheb otse bändile.</p>
+<p>Bändi või artisti koduleht skene.info all: pildid, kuulamiskohad ja kontserdid ühes kohas. Ilma koodita ja tasuta.</p>
+<p>Soovi korral saad lehele teha ka merchipoe. Ostja valib pakiautomaadi ja maksab otse bändi Stripe'i kontole. Skene Backstage vahendustasu ei võta.</p>
 <p><a class="cta" href="/login">Tee oma bändile leht</a></p>
-<p class="muted">Leht on juba olemas? <a href="/login">Logi sisse</a>.</p>
-${bands.length ? `<p class="muted">Praegu on testis:</p>${list}` : ''}
+<p class="muted">Leht on juba olemas? <a href="/login">Logi sisse</a>. Kuidas alustada, loe <a href="/juhend">juhendist</a>.</p>
+${bands.length ? `<p class="muted">Lehed Skene Backstage'is:</p>${list}` : ''}
 </div></main>`;
   return page({
     title: 'Skene Backstage — bändi koduleht skene.info all',
-    description: 'Bändi või artisti koduleht skene.info all: pildid, kuulamiskohad ja kontserdid ühes kohas.',
+    description: 'Tasuta koduleht ja merchipood bändile skene.info all: pildid, kuulamiskohad, kontserdid ja pood, mille raha läheb otse bändile.',
     noindex,
     body: { html, productUrl },
   });
