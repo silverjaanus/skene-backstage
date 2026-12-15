@@ -81,7 +81,7 @@ ${body.html}
 <footer class="foot"><div class="wrap">
 ${body.footer ?? ''}
 ${footLinks(body)}
-<div>Leht on tehtud <a href="${esc(body.productUrl)}">Skene Backstage</a>'is · <a href="https://www.skene.info/">skene.info</a> — Eesti UG-muusika ühest kohast${VERSION ? ` · <a href="${SOURCE_URL}/commit/${VERSION}">kood ${VERSION.slice(0, 7)}</a>` : ''}</div>
+<div>Leht on tehtud <a href="${esc(body.productUrl)}">Skene Backstage</a>'is · <a href="https://www.skene.info/">skene.info</a> — Eesti UG-muusika ühest kohast · Platvormi tegi <a href="https://silverjaanus.com">silverjaanus.com</a>${VERSION ? ` · <a href="${SOURCE_URL}/commit/${VERSION}">kood ${VERSION.slice(0, 7)}</a>` : ''}</div>
 </div></footer>
 ${scripts.map((s) => `<script src="${esc(s)}" defer></script>`).join('')}
 </body>
