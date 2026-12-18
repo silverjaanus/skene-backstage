@@ -113,6 +113,12 @@ export async function removeProductImages(env, bandId, { productId, imageId }) {
 // GET /pildid/<võti>
 export async function serveImage(env, key) {
   if (!KEY_RE.test(key)) return new Response('Ei leitud', { status: 404 });
+  // Peatatud (või kustutatud) bändi pilte ei näita, ka otselingiga. Võti algab kujul b<bändi id>/
+  const bandId = Number(key.slice(1, key.indexOf('/')));
+  const band = await env.DB.prepare('SELECT status FROM bands WHERE id = ?').bind(bandId).first();
+  if (!band || band.status === 'suspended') {
+    return new Response('Ei leitud', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
   const obj = await env.PILDID.get(key);
   if (!obj) return new Response('Ei leitud', { status: 404 });
   return new Response(obj.body, {

@@ -42,12 +42,22 @@
     var act = b.getAttribute('data-act');
     if (act === 'add') {
       var list = document.getElementById(b.getAttribute('data-list'));
-      var tpl = list.querySelector('.lrow');
-      var c = tpl.cloneNode(true);
+      // Viimane rida on alati tühi uus rida (server lisab selle), seega kloonime selle, mitte olemasoleva suuruse
+      var rows = list.querySelectorAll('.lrow');
+      var c = rows[rows.length - 1].cloneNode(true);
       c.hidden = false;
+      c.querySelectorAll('input[type=checkbox]').forEach(function (i) {
+        var l = i.closest('label');
+        (l || i).parentNode.removeChild(l || i);
+      });
       c.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+      if (list.id === 'variant-list') {
+        var ctl = c.querySelector('.ctl');
+        if (ctl) ctl.textContent = 'uus rida';
+      }
       list.appendChild(c);
-      c.querySelector('input').focus();
+      var first = c.querySelector('input:not([type=hidden])');
+      if (first) first.focus();
       return;
     }
     var row = b.closest('.lrow');

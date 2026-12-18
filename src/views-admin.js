@@ -76,7 +76,7 @@ ${canCreate ? `<h2>Uus leht</h2>
 <button>Loo leht</button>
 </form>` : `<p class="muted">Ühe kontoga saab teha kuni ${maxBands} lehte.</p>`}
 </main>`;
-  return adminPage({ title: 'Sinu lehed', user, productUrl, html, scripts: ['/static/admin.js?v=2'] });
+  return adminPage({ title: 'Sinu lehed', user, productUrl, html, scripts: ['/static/admin.js?v=3'] });
 }
 
 function linkRows(kind, links, suggestions) {
@@ -135,7 +135,7 @@ ${imageSlot({ slug: band.slug, kind: 'cover', title: 'Albumi kaanepilt', help: '
 <p><button>Salvesta</button></p>
 </form>
 </main>`;
-  return adminPage({ title: band.name, user, productUrl, html, scripts: ['/static/admin.js?v=2'] });
+  return adminPage({ title: band.name, user, productUrl, html, scripts: ['/static/admin.js?v=3'] });
 }
 
 export function previewBanner({ slug, status }) {

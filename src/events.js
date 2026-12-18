@@ -28,6 +28,14 @@ async function loadFeed(url) {
   return Array.isArray(data.entries) ? data.entries : [];
 }
 
+// Kas tegu on päris kuupäevaga kujul AAAA-KK-PP? ("TBA", "2026-13-01" ja "2026-02-30" ei ole)
+export function isIsoDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 // Tagastab { gigs, releases, ok }. Viga feedis ei tohi bändi lehte katki teha.
 export async function eventsForBand(url, names, now = new Date()) {
   const wanted = new Set(names.map(normName).filter(Boolean));
@@ -40,13 +48,14 @@ export async function eventsForBand(url, names, now = new Date()) {
   }
   const today = todayTallinn(now);
   const yearAgo = todayTallinn(new Date(now.getTime() - 365 * 864e5));
-  const mine = entries.filter((e) => Array.isArray(e.b) && e.b.some((b) => wanted.has(normName(b))));
+  // Vigase kuupäevaga kirjed jätame vahele, et üks kirjaviga feedis ei teeks bändi lehte katki
+  const mine = entries.filter((e) => e && isIsoDate(e.d) && Array.isArray(e.b) && e.b.some((b) => wanted.has(normName(b))));
 
   const gigs = mine
-    .filter((e) => GIG_TYPES.has(e.t) && typeof e.d === 'string' && e.d >= today)
+    .filter((e) => GIG_TYPES.has(e.t) && e.d >= today)
     .sort((a, b) => a.d.localeCompare(b.d));
   const releases = mine
-    .filter((e) => e.t === 'reliis' && typeof e.d === 'string' && e.d >= yearAgo && e.d <= today)
+    .filter((e) => e.t === 'reliis' && e.d >= yearAgo && e.d <= today)
     .sort((a, b) => b.d.localeCompare(a.d));
   return { gigs, releases, ok: true };
 }

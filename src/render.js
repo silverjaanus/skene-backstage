@@ -110,7 +110,7 @@ function releaseItem(e, fallbackCover) {
 ${img ? `<img src="${esc(img)}" width="160" height="160" alt="" loading="lazy" decoding="async">` : '<div></div>'}
 <div><h3>${esc(e.n)}</h3>
 <p class="muted">${longDate(e.d)}</p>
-${e.a ? `<p>${esc(e.a.charAt(0).toUpperCase() + e.a.slice(1))}</p>` : ''}
+${typeof e.a === 'string' && e.a ? `<p>${esc(e.a.charAt(0).toUpperCase() + e.a.slice(1))}</p>` : ''}
 ${link ? `<p class="acts">${ext(link, 'Vaata lähemalt')}</p>` : ''}</div>
 </div>`;
 }

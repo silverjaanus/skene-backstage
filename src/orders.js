@@ -58,12 +58,26 @@ async function done(env, orderId, col, r) {
   return permanent ? 'permanent' : row?.v === 'viga' ? 'gaveup' : 'temp';
 }
 
+// Päris aadress = backstage.skene.info või <bänd>.skene.info (ost tehakse bändi alamdomeenil).
+// Päris aadressil viivad lingid alati Backstage'i haldusesse ja bändi alamdomeenile; testaadressil jäävad samale aadressile.
 export function orderLinks(env, origin, slug) {
   const o = origin || `https://${env.PRODUCT_HOST}`;
-  const test = !o.endsWith(`//${env.PRODUCT_HOST}`);
+  let host = '';
+  try {
+    host = new URL(o).hostname.toLowerCase();
+  } catch {
+    host = '';
+  }
+  const live = host === env.PRODUCT_HOST || host.endsWith(`.${env.BAND_DOMAIN}`);
+  if (live) {
+    return {
+      admin: `https://${env.PRODUCT_HOST}/admin/b/${slug}/pood`,
+      band: `https://${slug}.${env.BAND_DOMAIN}/`,
+    };
+  }
   return {
     admin: `${o}/admin/b/${slug}/pood`,
-    band: test ? `${o}/b/${slug}` : `https://${slug}.${env.BAND_DOMAIN}/`,
+    band: `${o}/b/${slug}`,
   };
 }
 

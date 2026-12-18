@@ -66,6 +66,15 @@ test('tellimuskirjad', () => {
   const live = orderLinks(env, 'https://backstage.skene.info', 'band');
   assert.equal(live.band, 'https://band.skene.info/');
   assert.equal(live.admin, 'https://backstage.skene.info/admin/b/band/pood');
+  // Päris ost tehakse bändi alamdomeenil: lingid peavad ikka viima haldusesse ja bändi lehele
+  const sub = orderLinks(env, 'https://band.skene.info', 'band');
+  assert.equal(sub.band, 'https://band.skene.info/');
+  assert.equal(sub.admin, 'https://backstage.skene.info/admin/b/band/pood');
+  const local = orderLinks(env, 'http://127.0.0.1:8799', 'band');
+  assert.equal(local.band, 'http://127.0.0.1:8799/b/band');
+  assert.equal(local.admin, 'http://127.0.0.1:8799/admin/b/band/pood');
+  // Võõras domeen, mille nimi lõpeb samamoodi, ei ole päris aadress
+  assert.equal(orderLinks(env, 'https://evilskene.info', 'band').band, 'https://evilskene.info/b/band');
 
   const b = bandOrderMail(o, live);
   assert.ok(b.text.includes('Särk (M) × 2. Kokku 43,50 € (sh saatmine 3,50 €).'));
