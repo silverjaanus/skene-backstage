@@ -85,4 +85,14 @@ test('tellimuskirjad', () => {
   assert.ok(k.text.includes('Omniva pakiautomaat: Adavere, Tallinna mnt 6'));
   assert.ok(shippedMail(o, live).text.includes('CC123'));
   assert.equal(shipLabel({ ship_method: 'pickup' }).startsWith('Kättesaamine'), true);
+  // Kokkuleppel kättesaamine: sõna ei kordu ja kiri ei räägi pakist, mis on teel
+  assert.ok(k.text.includes('Kättesaamine: Omniva'));
+  const pick = { ...o, ship_method: 'pickup', tracking: null };
+  for (const m of [bandOrderMail(pick, live), buyerOrderMail(pick, live)]) {
+    assert.ok(m.text.includes('Kättesaamine kokkuleppel'));
+    assert.ok(!m.text.includes('Kättesaamine: Kättesaamine'));
+  }
+  assert.ok(shippedMail(pick, live).subject.includes('üle antud'));
+  assert.ok(!shippedMail(pick, live).text.includes('teele'));
+  assert.ok(shippedMail(o, live).subject.includes('on teel'));
 });

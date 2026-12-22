@@ -1,7 +1,7 @@
 // Poe lehed: admin-paneel (pood, toode) ja avalik pood (tootekaardid, toote leht, aitäh).
 import { esc, page } from './render.js';
 import { formatEur, available, MAX_PRODUCTS, MAX_PRODUCT_IMAGES, MAX_QTY } from './shop.js';
-import { CARRIERS, PICKUP_LABEL, shipSelectHtml, shipLabel } from './shipping.js';
+import { CARRIERS, PICKUP_LABEL, shipSelectHtml, shipLabel, shipLine } from './shipping.js';
 
 const ADMIN_MSGS = {
   'stripe-ok': ['ok', 'Stripe on ühendatud ja müük on lubatud.'],
@@ -204,7 +204,7 @@ ${lockers ? shipSelectHtml(band, lockers) : ''}
 export function thanksPage({ band, order, productUrl, bandHref, noindex }) {
   const body =
     order.status === 'paid'
-      ? `<h1>Aitäh!</h1><p>Makse on tehtud: <b>${esc(order.product_name)}${order.variant_label ? ` (${esc(order.variant_label)})` : ''}</b> × ${order.qty}, kokku ${formatEur(order.unit_cents * order.qty + (order.ship_cents || 0))}${order.ship_cents ? ` (sh saatmine ${formatEur(order.ship_cents)})` : ''}.</p>${order.ship_method ? `<p>Kättesaamine: ${esc(shipLabel(order))}</p>` : ''}<p>Tellimus on jõudnud bändi ${esc(band.name)} Stripe'i kontole. Bänd saab tellimusest kirja ja sina saad kinnituse oma e-postile.</p>`
+      ? `<h1>Aitäh!</h1><p>Makse on tehtud: <b>${esc(order.product_name)}${order.variant_label ? ` (${esc(order.variant_label)})` : ''}</b> × ${order.qty}, kokku ${formatEur(order.unit_cents * order.qty + (order.ship_cents || 0))}${order.ship_cents ? ` (sh saatmine ${formatEur(order.ship_cents)})` : ''}.</p>${order.ship_method ? `<p>${esc(shipLine(order))}</p>` : ''}<p>Tellimus on jõudnud bändi ${esc(band.name)} Stripe'i kontole. Bänd saab tellimusest kirja ja sina saad kinnituse oma e-postile.</p>`
       : order.status === 'pending'
         ? '<h1>Makse kinnitamine käib</h1><p>Värskenda lehte mõne hetke pärast.</p>'
         : '<h1>Makset ei toimunud</h1><p>Raha ei võetud. Võid uuesti proovida.</p>';

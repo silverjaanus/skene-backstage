@@ -82,6 +82,12 @@ export function shipLabel(order) {
   return `${CARRIERS[order.ship_method]?.label || order.ship_method}: ${order.ship_point_name || order.ship_point_id}`;
 }
 
+// Rida kirjas ja aitäh-lehel. Kokkuleppel kättesaamise silt algab ise sõnaga „Kättesaamine“.
+export function shipLine(order) {
+  const label = shipLabel(order);
+  return !label || order.ship_method === 'pickup' ? label : `Kättesaamine: ${label}`;
+}
+
 // Avaliku tootelehe valik: üks <select>, asulate kaupa grupeeritud. Töötab ilma JavaScriptita.
 export function shipSelectHtml(band, lockers) {
   const methods = bandShipMethods(band);

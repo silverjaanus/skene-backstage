@@ -4,7 +4,7 @@
 // 15 min, 1 h, 4 h, 12 h ja 24 h pärast; siis loobutakse ('viga'). Püsiv viga (nt vigane aadress) -> kohe 'viga'.
 import { sendMail, mailBody } from './mail.js';
 import { formatEur } from './shop.js';
-import { shipLabel, CARRIERS } from './shipping.js';
+import { shipLabel, shipLine, CARRIERS } from './shipping.js';
 
 // Kirja veerg -> katsete loendur, Resendi kirja id veerg, aeg, millest kordusi arvestatakse
 export const MAILS = {
@@ -101,7 +101,7 @@ export function bandOrderMail(o, links) {
       paragraphs: [
         'Tere!',
         `${o.band_name} poest osteti: ${itemLine(o)} Raha on sinu Stripe'i kontol.`,
-        ...(o.ship_method ? [`Kättesaamine: ${shipLabel(o)}`] : []),
+        ...(o.ship_method ? [shipLine(o)] : []),
         ...(CARRIERS[o.ship_method]?.free
           ? ['Smartposti automaadi kirjutas ostja ise. Kontrolli enne saatmist, et selline automaat on olemas, ja küsi ostjalt, kui nimest ei saa aru.']
           : []),
@@ -122,7 +122,7 @@ export function buyerOrderMail(o, links) {
       paragraphs: [
         'Aitäh ostu eest!',
         `Tellisid bändilt ${o.band_name}: ${itemLine(o)}`,
-        ...(o.ship_method ? [`Kättesaamine: ${shipLabel(o)}`] : []),
+        ...(o.ship_method ? [shipLine(o)] : []),
         o.ship_method === 'pickup'
           ? 'Bänd võtab sinuga ühendust, et kättesaamine kokku leppida.'
           : `${o.band_name} saadab paki ise. Kui pakk on teele pandud, saad sellest kirja.`,
@@ -134,13 +134,14 @@ export function buyerOrderMail(o, links) {
 }
 
 export function shippedMail(o, links) {
+  const pickup = o.ship_method === 'pickup';
   return {
-    subject: `Sinu tellimus on teel — ${o.band_name}`,
+    subject: `${pickup ? 'Sinu tellimus on üle antud' : 'Sinu tellimus on teel'} — ${o.band_name}`,
     ...mailBody({
       paragraphs: [
         'Tere!',
-        `${o.band_name} saatis sinu tellimuse teele: ${o.product_name}${o.variant_label ? ` (${o.variant_label})` : ''} × ${o.qty}.`,
-        ...(o.ship_method && o.ship_method !== 'pickup' ? [`Sihtkoht: ${shipLabel(o)}. Automaat saadab koodi sinu telefonile, kui pakk on kohal.`] : []),
+        `${o.band_name} ${pickup ? 'märkis sinu tellimuse üleantuks' : 'saatis sinu tellimuse teele'}: ${o.product_name}${o.variant_label ? ` (${o.variant_label})` : ''} × ${o.qty}.`,
+        ...(o.ship_method && !pickup ? [`Sihtkoht: ${shipLabel(o)}. Automaat saadab koodi sinu telefonile, kui pakk on kohal.`] : []),
         ...(o.tracking ? [`Jälgimiskood: ${o.tracking}`] : []),
       ],
       button: { label: `${o.band_name} leht`, url: links.band },
