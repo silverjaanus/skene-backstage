@@ -75,8 +75,8 @@ input[type=text],input[type=email],input[type=url],input[type=search],textarea,s
 textarea{min-height:140px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:3px solid var(--bri);outline-offset:1px}
 button,.btn{font:inherit;font-weight:700;padding:11px 16px;border:2px solid var(--tint);background:var(--tint);color:var(--paber);cursor:pointer;text-decoration:none;display:inline-block;border-radius:0}
+button.small{padding:6px 10px;font-size:14px;font-weight:700;color:var(--paber)}
 button.ghost,.btn.ghost{background:transparent;color:var(--tint)}
-button.small{padding:6px 10px;font-size:14px}
 button:hover,.btn:hover{background:var(--accent);border-color:var(--accent);color:var(--paber)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .lrow{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--joon)}
