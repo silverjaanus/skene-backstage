@@ -2,12 +2,12 @@
   // Skene Backstage. Päris aadressid: backstage.skene.info (Workeri oma domeen, DNS-kirje teeb Cloudflare)
   // ja <bänd>.skene.info (marsruut *.skene.info/* + Cloudflare'i DNS-is proksitud metamärgikirje *).
   // www, rap, klubi ja apex on DNS-is "DNS only" (Vercel), nendeni Worker ei ulatu.
-  // Testaadress *.workers.dev jääb alles (bändi leht /b/<bänd>, Stripe'i testwebhook).
+  // workers.dev testaadress on suletud (22.12.2026), sest see kasutas päris andmebaasi. Katsetamine käib kohalikus serveris.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bandilehed",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "routes": [
     { "pattern": "backstage.skene.info", "custom_domain": true },

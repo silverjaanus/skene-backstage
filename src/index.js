@@ -2,7 +2,7 @@
 // Hostinime järgi:
 //   backstage.skene.info        -> tutvustus "/", sisselogimine "/login", admin-paneel "/admin/...", Stripe'i teated "/stripe/webhook", Resendi teated "/resend/webhook"
 //   <bänd>.skene.info           -> bändi avalik leht "/", pood "/pood/..."
-//   *.workers.dev / localhost   -> testrežiim: sama mis backstage + bändi leht "/b/<bänd>" ja pood "/b/<bänd>/pood/..."
+//   localhost                   -> testrežiim: sama mis backstage + bändi leht "/b/<bänd>" ja pood "/b/<bänd>/pood/..."
 //   igal hostil                 -> bändide pildid "/pildid/<võti>" (R2)
 // Staatilised failid (/static/...) serveerib Cloudflare otse kaustast public/, Worker neid ei näe.
 // Ajastatud töö (cron): ootel tellimuste varukoristus.
@@ -56,7 +56,7 @@ export function resolve(url, env) {
     if (sp) return { kind: 'shop', slug: sub, sub: sp[1], test: false };
     return { kind: 'notfound', test: false };
   }
-  // Testaadress (workers.dev, localhost)
+  // Testaadress (localhost)
   if (img) return { kind: 'image', key: img[1], test: true };
   if (path === '/stripe/webhook') return { kind: 'webhook', test: true };
   if (path === '/resend/webhook') return { kind: 'mailhook', test: true };
