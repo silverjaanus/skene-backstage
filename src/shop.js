@@ -104,14 +104,18 @@ export function checkoutShipping(ship) {
 }
 
 export const MAX_PENDING_PER_IP = 3;
+export const MAX_UNPAID_PER_IP_HOUR = 10; // ka katkestatud ostud, et osta-katkesta tsükkel piirangust mööda ei pääseks
 
 // Ostunupp: broneering + makseleht bändi Stripe'i kontol. ship = resolveShipChoice() tulemus. Tagastab { url } või { error }.
 export async function startCheckout(env, { band, product, variant, qty, ship, origin, shopBase, ip = '' }) {
   if (!band.stripe_account_id || !band.stripe_charges_enabled) return { error: 'Pood ei ole praegu avatud.' };
   // Laoseisu kinnihoidmise vastu: ühelt IP-lt korraga kuni MAX_PENDING_PER_IP pooleliolevat ostu
   if (ip) {
-    const { n } = await env.DB.prepare("SELECT count(*) AS n FROM orders WHERE ip = ? AND status = 'pending' AND created_at > datetime('now', '-40 minutes')").bind(ip).first();
-    if (n >= MAX_PENDING_PER_IP) return { error: 'liiga' };
+    const { n, h } = await env.DB.prepare(
+      `SELECT coalesce(sum(status = 'pending' AND created_at > datetime('now', '-40 minutes')), 0) AS n, count(*) AS h
+       FROM orders WHERE ip = ? AND status != 'paid' AND created_at > datetime('now', '-1 hour')`
+    ).bind(ip).first();
+    if (n >= MAX_PENDING_PER_IP || h >= MAX_UNPAID_PER_IP_HOUR) return { error: 'liiga' };
   }
   if (!(await reserve(env, variant.id, qty))) return { error: 'otsas' };
 

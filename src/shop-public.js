@@ -11,14 +11,13 @@ const NOTICES = {
   katkestatud: 'Ost katkestati. Raha ei võetud.',
   viga: 'Makselehte ei õnnestunud avada. Proovi hetke pärast uuesti.',
   saatmine: 'Vali, kuidas soovid asja kätte saada.',
-  liiga: 'Sul on juba mitu pooleli ostu. Lõpeta või katkesta need või proovi 30 minuti pärast uuesti.',
+  liiga: 'Sul on juba mitu pooleli ostu. Proovi hiljemalt tunni pärast uuesti.',
   automaat: 'Kirjuta, millisesse Smartposti automaati pakk saata (automaadi nimi ja linn).',
 };
 
 export async function handleShop(request, env, url, { band, sub, productUrl, bandHref, shopBase, test, html }) {
   const shopHref = (p) => `${shopBase}${p}`;
   const notFound = () => html(notFoundPage({ productUrl }), { status: 404, cache: 'no-store', test });
-  if (!band.stripe_charges_enabled) return notFound();
 
   if (sub === '/aitah' && request.method === 'GET') {
     const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ? AND band_id = ?').bind(url.searchParams.get('o') || '', band.id).first();
@@ -48,6 +47,9 @@ export async function handleShop(request, env, url, { band, sub, productUrl, ban
     }
     return new Response(null, { status: 303, headers: { Location: order?.product_id ? shopHref(`/${order.product_id}?teade=katkestatud`) : bandHref, 'Cache-Control': 'no-store' } });
   }
+
+  // Aitäh- ja katkestamise leht töötavad ka siis, kui Stripe vahepeal müügi peatas
+  if (!band.stripe_charges_enabled) return notFound();
 
   const m = sub.match(/^\/(\d{1,9})(\/osta)?$/);
   if (!m) return notFound();

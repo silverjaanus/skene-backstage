@@ -1,11 +1,19 @@
 // HTML-lehed. Kõik andmed läbivad esc() / safeUrl(), sest osas B sisestavad bändid need ise.
 import { CSS } from './style.js';
+import { isIsoDate } from './events.js';
 
 // Avalik lähtekood ja avaldatud versioon (commit). VERSION tuleb avaldamisel: npm run deploy -> --var VERSION:<commit>
 export const SOURCE_URL = 'https://github.com/silverjaanus/skene-backstage';
 let VERSION = '';
 export function setVersion(v) {
   VERSION = /^[0-9a-f]{7,40}$/.test(v || '') ? v : '';
+}
+
+// Tagasiside aadress jaluses. Tuleb Cloudflare'i saladusest CONTACT_EMAIL, koodis isikuandmeid pole.
+let CONTACT = '';
+export function setContact(v) {
+  const s = String(v || '').trim();
+  CONTACT = /^[^\s@<>"'?&]+@[^\s@<>"'?&]+$/.test(s) ? s : '';
 }
 
 const MONTHS = ['jaanuar', 'veebruar', 'märts', 'aprill', 'mai', 'juuni', 'juuli', 'august', 'september', 'oktoober', 'november', 'detsember'];
@@ -81,7 +89,8 @@ ${body.html}
 <footer class="foot"><div class="wrap">
 ${body.footer ?? ''}
 ${footLinks(body)}
-<div>Leht on tehtud <a href="${esc(body.productUrl)}">Skene Backstage</a>'is · <a href="https://www.skene.info/">skene.info</a> — Eesti UG-muusika ühest kohast · Platvormi tegi <a href="https://silverjaanus.com">silverjaanus.com</a>${VERSION ? ` · <a href="${SOURCE_URL}/commit/${VERSION}">kood ${VERSION.slice(0, 7)}</a>` : ''}</div>
+${CONTACT ? `<div>Tagasiside Skene Backstage'i kohta: <a href="mailto:${esc(CONTACT)}">${esc(CONTACT)}</a></div>
+` : ''}<div>Leht on tehtud <a href="${esc(body.productUrl)}">Skene Backstage</a>'is · <a href="https://www.skene.info/">skene.info</a> — Eesti UG-muusika ühest kohast · Platvormi tegi <a href="https://silverjaanus.com">silverjaanus.com</a> · <a href="${SOURCE_URL}">avalik lähtekood</a>${VERSION ? ` (<a href="${SOURCE_URL}/commit/${VERSION}">versioon ${VERSION.slice(0, 7)}</a>)` : ''}</div>
 </div></footer>
 ${scripts.map((s) => `<script src="${esc(s)}" defer></script>`).join('')}
 </body>
@@ -93,7 +102,7 @@ function gigItem(e) {
   const place = [e.v, e.linn || e.c].filter(Boolean).join(', ');
   const tickets = safeUrl(e.pu);
   const info = safeUrl(e.ou);
-  const end = e.d2 ? ` – ${esc(e.d2)}` : '';
+  const end = isIsoDate(e.d2) && e.d2 > e.d ? ` – ${longDate(e.d2)}` : '';
   const acts = [tickets && ext(tickets, 'Piletid'), info && ext(info, 'Info')].filter(Boolean).join('');
   return `<li class="gig">
 <div class="date" aria-hidden="true"><b>${d}</b><span>${MON_SHORT[m - 1]}</span></div>

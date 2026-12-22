@@ -79,7 +79,7 @@ export function resolveShipChoice(band, lockers, raw, freeText) {
 export function shipLabel(order) {
   if (!order.ship_method) return '';
   if (order.ship_method === 'pickup') return PICKUP_LABEL;
-  return `${CARRIERS[order.ship_method]?.label || order.ship_method}: ${order.ship_point_name || order.ship_point_id}`;
+  return `${CARRIERS[order.ship_method]?.label || order.ship_method}: ${order.ship_point_name || order.ship_point_id || 'andmed kustutatud'}`;
 }
 
 // Rida kirjas ja aitäh-lehel. Kokkuleppel kättesaamise silt algab ise sõnaga „Kättesaamine“.

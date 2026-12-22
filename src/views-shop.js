@@ -149,7 +149,7 @@ ${product.images.length < MAX_PRODUCT_IMAGES ? `<label class="field"><span>Lisa 
 <div id="variant-list">${rows
     .map(
       (v) => `<div class="lrow">
-<input type="hidden" name="variant_id" value="${esc(v.id)}">
+<input type="hidden" name="variant_id" value="${esc(v.id)}"><input type="hidden" name="variant_was" value="${v.stock === null ? '' : esc(v.stock)}">
 <input type="text" name="variant_label" value="${esc(v.label)}" placeholder="Suurus (nt M)" maxlength="30" aria-label="Suurus">
 <input type="text" name="variant_stock" value="${v.stock === null ? '' : esc(v.stock)}" placeholder="Kogus (tühi = piiramatu)" inputmode="numeric" aria-label="Kogus">
 <div class="ctl small">${v.id ? `broneeritud ${v.reserved}, müüdud ${v.sold}${product.variants.length > 1 ? ` <label><input type="checkbox" name="variant_del_${v.id}" value="1" style="width:auto"> eemalda</label>` : ''}` : 'uus rida'}</div>

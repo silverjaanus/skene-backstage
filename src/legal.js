@@ -2,7 +2,7 @@
 // Operaatori nimi ja kontakt tulevad Cloudflare'i saladustest OPERATOR_NAME ja CONTACT_EMAIL (isikuandmeid koodis pole).
 import { esc, page } from './render.js';
 
-export const LEGAL_UPDATED = '13. detsember 2026';
+export const LEGAL_UPDATED = '22. detsember 2026';
 export const BUYER_DATA_MONTHS = 12;
 
 export const REPORT_REASONS = {
@@ -59,7 +59,7 @@ export function privacyPage(env, productUrl) {
 <li><b>IP-aadress:</b> spämmi ja kuritarvituse piiramiseks.</li>
 </ul>`],
     ['Kui kaua', `<ul>
-<li>Ostja nime, e-posti ja telefoni kustutame tellimuselt ${BUYER_DATA_MONTHS} kuud pärast ostu. Toode ja summa jäävad alles.</li>
+<li>Ostja nime, e-posti, telefoni, valitud pakiautomaadi ja jälgimiskoodi kustutame tellimuselt ${BUYER_DATA_MONTHS} kuud pärast ostu. Toode ja summa jäävad alles.</li>
 <li>IP-aadressi hoiame kuni 2 päeva.</li>
 <li>Teateid hoiame ${BUYER_DATA_MONTHS} kuud.</li>
 <li>Bändi lehe ja liikmete andmeid hoiame, kuni leht on olemas. Lehe kustutamiseks kirjuta meile.</li>

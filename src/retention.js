@@ -7,10 +7,15 @@ export function retentionStatements(env) {
     // IP-aadressid: kuni 2 päeva
     env.DB.prepare("UPDATE orders SET ip = NULL WHERE ip IS NOT NULL AND created_at < datetime('now', '-2 days')"),
     env.DB.prepare("UPDATE reports SET ip = NULL WHERE ip IS NOT NULL AND created_at < datetime('now', '-2 days')"),
-    // Ostja kontaktandmed: 12 kuud pärast ostu (makseta tellimustel 12 kuud pärast loomist). Toode ja summa jäävad.
+    // Sisselogimislingid (e-post, IP) kuni 2 päeva; aegunud sessioonid kohe
+    env.DB.prepare("DELETE FROM login_tokens WHERE created_at < datetime('now', '-2 days')"),
+    env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
+    // Ostja kontaktandmed ja sihtkoht (Smartposti puhul ostja vaba tekst): 12 kuud pärast ostu (makseta tellimustel 12 kuud pärast loomist). Toode ja summa jäävad.
     env.DB.prepare(
-      `UPDATE orders SET buyer_name = NULL, buyer_email = NULL, buyer_phone = NULL
-       WHERE (buyer_name IS NOT NULL OR buyer_email IS NOT NULL OR buyer_phone IS NOT NULL)
+      `UPDATE orders SET buyer_name = NULL, buyer_email = NULL, buyer_phone = NULL,
+         ship_point_id = NULL, ship_point_name = NULL, tracking = NULL
+       WHERE (buyer_name IS NOT NULL OR buyer_email IS NOT NULL OR buyer_phone IS NOT NULL
+           OR ship_point_id IS NOT NULL OR ship_point_name IS NOT NULL OR tracking IS NOT NULL)
          AND coalesce(paid_at, created_at) < datetime('now', ?)`
     ).bind(m),
     // Teated: 12 kuud

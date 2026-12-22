@@ -105,8 +105,10 @@ test('pooleliolevate ostude piirang IP kohta (enne broneerimist)', async () => {
 test('andmete hoidmise laused', () => {
   const sql = [];
   const env = { DB: { prepare: (s) => { sql.push(s); return { bind: () => ({}) }; } } };
-  assert.equal(retentionStatements(env).length, 4);
+  assert.equal(retentionStatements(env).length, 6);
   assert.ok(sql.some((s) => s.includes('UPDATE orders SET ip = NULL')));
   assert.ok(sql.some((s) => s.includes('buyer_email = NULL')));
+  assert.ok(sql.some((s) => s.includes('ship_point_name = NULL')));
+  assert.ok(sql.some((s) => s.startsWith('DELETE FROM login_tokens')));
   assert.ok(sql.some((s) => s.startsWith('DELETE FROM reports')));
 });

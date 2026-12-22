@@ -6,9 +6,9 @@
 //   igal hostil                 -> bändide pildid "/pildid/<võti>" (R2)
 // Staatilised failid (/static/...) serveerib Cloudflare otse kaustast public/, Worker neid ei näe.
 // Ajastatud töö (cron): ootel tellimuste varukoristus.
-import { bandPage, notFoundPage, landingPage, setVersion } from './render.js';
+import { bandPage, notFoundPage, landingPage, setVersion, setContact } from './render.js';
 import { eventsForBand } from './events.js';
-import { handleApp } from './admin.js';
+import { handleApp, isLocalHost } from './admin.js';
 import { serveImage } from './images.js';
 import { handleShop } from './shop-public.js';
 import { listShop, handleStripeEvent, sweepPending } from './shop.js';
@@ -22,6 +22,7 @@ const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; img-src 'self' https://*.skene.info; style-src 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'",
+  'Strict-Transport-Security': 'max-age=15552000',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
@@ -98,7 +99,13 @@ async function handleMailHook(request, env) {
 export default {
   async fetch(request, env, ctx) {
     setVersion(env.VERSION);
+    setContact(env.CONTACT_EMAIL);
     const url = new URL(request.url);
+    // Krüpteerimata http ainult kohalikus arendusserveris; mujal suuname https-ile
+    if (url.protocol === 'http:' && !isLocalHost(url)) {
+      url.protocol = 'https:';
+      return new Response(null, { status: 308, headers: { Location: url.href } });
+    }
     const route = resolve(url, env);
     const test = route.test;
     const productUrl = test ? `${url.origin}/` : `https://${env.PRODUCT_HOST}/`;
@@ -170,7 +177,7 @@ export default {
   },
 
   // Iga 15 minuti järel: ootel tellimused, mille teade jäi tulemata, kontrollitakse Stripe'ist üle
-  // Kord tunnis lisaks: vanade andmete kustutamine (IP 2 päeva, ostja andmed ja teated 12 kuud)
+  // Kord tunnis lisaks: vanade andmete kustutamine (vt src/retention.js)
   async scheduled(event, env, ctx) {
     const hourly = new Date(event.scheduledTime || Date.now()).getUTCMinutes() < 15;
     const purge = () => (hourly ? purgeOld(env).then((n) => n && console.log('andmete kustutamine: ridu', n)) : null);

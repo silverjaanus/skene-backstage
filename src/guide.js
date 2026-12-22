@@ -1,10 +1,10 @@
 // Juhend bändidele (/juhend). Nuppude ja väljade nimed on samad mis admin-paneelis (views-admin.js, views-shop.js).
-import { esc, page } from './render.js';
+import { esc, page, SOURCE_URL } from './render.js';
 import { operator } from './legal.js';
 import { TOKEN_MINUTES } from './auth.js';
 import { CHECKOUT_MINUTES } from './shop.js';
 
-export const GUIDE_UPDATED = '15. detsembril 2026';
+export const GUIDE_UPDATED = '22. detsembril 2026';
 
 const EMTA_ETTEVOTLUSKONTO = 'https://emta.ee/eraklient/maksud-ja-tasumine/maksustatavad-tulud/ettevotluskonto';
 const EMTA_INTERNETIMUUK = 'https://emta.ee/eraklient/maksud-ja-tasumine/maksustatavad-tulud/internetimuuk';
@@ -24,6 +24,9 @@ export function guidePage(env, productUrl) {
   const sections = [
     ['Mis see on', `<p>Skene Backstage annab bändile või artistile tasuta kodulehe aadressil <b>nimi.skene.info</b>. Lehel on pildid, lingid muusika kuulamiseks, sotsiaalmeedia ja kontserdid. Soovi korral saad samale lehele teha ka merchipoe.</p>
 <p>Poe raha läheb otse müüja Stripe'i kontole. Skene Backstage vahendustasu ei võta ega hoia raha enda käes. Stripe võtab iga makse pealt oma tasu, selle maksab müüja (${ext(STRIPE_PRICING, "Stripe'i hinnad")}).</p>`],
+
+    ['Kuidas kontrollida, et kõik on aus', `<p>Skene Backstage'i ${ext(SOURCE_URL, 'lähtekood on avalik')}. Igaüks saab vaadata, mida programm raha ja andmetega teeb. Lehe allosas on kirjas, milline versioon koodist parajasti töötab.</p>
+<p>Oma raha liikumist näed kõige kindlamalt enda Stripe'i kontolt: seal on kirjas iga makse, tagasimakse ja väljamakse.</p>`],
 
     ['1. Liitu', `<ol>
 <li>Ava <a href="${esc(base)}">${esc(host)}</a> ja vajuta <b>Tee oma bändile leht</b>.</li>

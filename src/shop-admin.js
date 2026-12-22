@@ -6,6 +6,16 @@ import { shopAdminPage, productAdminPage } from './views-shop.js';
 import { parseShipPrice } from './shipping.js';
 import { sendShippedMail } from './orders.js';
 
+// Laoseis vormist. was = kogus, mida bänd vormi avades nägi. Kui vahepeal osteti, rakendame ainult bändi tehtud muudatuse,
+// et vana number ei kirjutaks müüki üle. Tagastab { sql, args, blocked } (sql = stock'i uus väärtus).
+export function stockUpdate(existing, stock, rawWas) {
+  if (stock === null) return { sql: 'NULL', args: [], blocked: false };
+  const was = /^\d+$/.test(String(rawWas ?? '')) ? Number(rawWas) : null;
+  if (was === null || existing.stock === null) return { sql: 'MAX(reserved, ?)', args: [stock], blocked: stock < existing.reserved };
+  const delta = stock - was;
+  return { sql: 'MAX(reserved, coalesce(stock, 0) + ?)', args: [delta], blocked: existing.stock + delta < existing.reserved };
+}
+
 function redirect(to) {
   return new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
 }
@@ -157,6 +167,7 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
     const ids = form.getAll('variant_id');
     const labels = form.getAll('variant_label');
     const stocks = form.getAll('variant_stock');
+    const seen = form.getAll('variant_was');
     const byId = new Map(product.variants.map((v) => [String(v.id), v]));
     const keep = new Set();
     let blocked = false;
@@ -167,12 +178,13 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
       const existing = byId.get(String(ids[i] || ''));
       if (existing && form.get(`variant_del_${existing.id}`) === '1') continue; // linnukesega eemaldatud
       if (!existing && !label && !rawStock) continue; // tühi uus rida
-      let stock = rawStock === '' ? null : Math.max(0, Math.min(100000, parseInt(rawStock, 10) || 0));
+      const stock = rawStock === '' ? null : Math.max(0, Math.min(100000, parseInt(rawStock, 10) || 0));
       pos++;
       if (existing) {
         keep.add(String(existing.id));
-        if (stock !== null && stock < existing.reserved) { stock = existing.reserved; blocked = true; }
-        stmts.push(env.DB.prepare('UPDATE variants SET label = ?, stock = ?, position = ? WHERE id = ?').bind(label, stock, pos, existing.id));
+        const st = stockUpdate(existing, stock, seen[i]);
+        if (st.blocked) blocked = true;
+        stmts.push(env.DB.prepare(`UPDATE variants SET label = ?, stock = ${st.sql}, position = ? WHERE id = ?`).bind(label, ...st.args, pos, existing.id));
       } else {
         stmts.push(env.DB.prepare('INSERT INTO variants (product_id, label, stock, position) VALUES (?, ?, ?, ?)').bind(product.id, label, stock, pos));
       }

@@ -31,6 +31,7 @@ function html(body, { status = 200, headers = {} } = {}) {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'Content-Security-Policy': ADMIN_CSP,
+      'Strict-Transport-Security': 'max-age=15552000',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'same-origin',
       'X-Robots-Tag': 'noindex',

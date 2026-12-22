@@ -1,5 +1,5 @@
--- Synghus testandmed osa A jaoks. Allikas: synghus.band (H:\Projektid\Veebilehed\Synghus website\index.html)
--- ja skene.info feed. Korduvkäivitus kirjutab Synghuse andmed üle.
+-- Synghus testandmed osa A jaoks. Allikas: synghus.band ja skene.info feed.
+-- AINULT kohalikuks arenduseks: käsk kustutab bändi koos toodetega ja loob selle uuesti.
 
 DELETE FROM bands WHERE slug = 'synghus';
 
