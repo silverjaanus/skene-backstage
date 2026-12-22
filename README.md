@@ -104,6 +104,15 @@ node test/e2e-kord.mjs http://127.0.0.1:8799
 
 Kirjuta [backstage.skene.info](https://backstage.skene.info) jaluses olevale e-posti aadressile või ava siin [issue](https://github.com/silverjaanus/skene-backstage/issues). Turvaauku ära avalikult kirjelda, vaata [SECURITY.md](SECURITY.md).
 
-## Kasutusõigus
+## Litsents
 
-Kood on avalik lugemiseks ja kontrollimiseks. Litsentsi pole veel lisatud, seega muuks kasutuseks küsi luba. Bändide pildid ja tekstid ning skene.info logo kuuluvad nende omanikele. Font Anton on SIL Open Font License 1.1 all.
+Copyright © 2026 Silver Jaanus
+
+Kood on avatud lähtekoodiga, litsents [GNU AGPL 3.0](LICENSE) (`AGPL-3.0-only`). Seda võib kasutada, muuta ja jagada. Kes pakub muudetud versiooni teenusena, peab oma muudatuste lähtekoodi teenuse kasutajatele kättesaadavaks tegema.
+
+Litsents ei kehti järgmisele:
+
+- bändide pildid ja tekstid (`public/static/demo/`, bänditutvustus failis `seed/synghus.sql`) kuuluvad bändidele;
+- skene.info ja Skene Backstage'i nimi, logo ja ikoonid (`public/static/skene-logo.svg`, `public/static/icons/`);
+- font Anton (`public/static/fonts/`) on SIL Open Font License 1.1 all;
+- pakiautomaatide andmed (`public/static/automaadid.json`) pärinevad Omnivalt ja DPD-lt.

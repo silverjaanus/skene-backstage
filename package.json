@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Skene Backstage — bändide kodulehed skene.info all (Cloudflare Worker + D1 + R2)",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8799 --ip 127.0.0.1 --local-upstream 127.0.0.1:8799",
