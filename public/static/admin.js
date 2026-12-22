@@ -95,30 +95,76 @@
       return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.85); });
     });
   }
-  document.querySelectorAll('input[type=file][data-kind]').forEach(function (inp) {
-    inp.addEventListener('change', function () {
-      var f = inp.files && inp.files[0];
-      if (!f) return;
-      var kind = inp.getAttribute('data-kind');
-      var msg = document.querySelector('[data-img-msg="' + kind + '"]');
-      msg.textContent = 'Töötlen pilti…';
-      inp.disabled = true;
-      var fd = new FormData();
-      fd.append('liik', kind);
-      load(f)
-        .then(function (img) {
-          if (kind === 'photo') {
-            return Promise.all([toBlob(img, 1600), toBlob(img, 800)]).then(function (b) { fd.append('suur', b[0], 'suur'); fd.append('vaike', b[1], 'vaike'); });
-          }
-          return toBlob(img, kind === 'product' ? 1200 : 800).then(function (b) { fd.append('suur', b, 'suur'); });
-        })
-        .then(function () {
-          msg.textContent = 'Laen üles…';
-          return fetch(inp.getAttribute('data-url'), { method: 'POST', body: fd, credentials: 'same-origin' });
-        })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || 'Üleslaadimine ebaõnnestus.'); }); })
-        .then(function () { msg.textContent = 'Valmis.'; location.reload(); })
-        .catch(function (err) { msg.textContent = err.message; inp.disabled = false; inp.value = ''; });
+  // Vahetame välja ainult pildikasti, et vormi kirjutatud salvestamata tekst jääks alles
+  function swapArea(kind, res) {
+    if (!res.ok) throw new Error('Lehe värskendamine ebaõnnestus.');
+    return res.text().then(function (t) {
+      var sel = '[data-img-area="' + kind + '"]';
+      var fresh = new DOMParser().parseFromString(t, 'text/html').querySelector(sel);
+      if (!fresh) throw new Error('Lehe värskendamine ebaõnnestus.');
+      document.querySelector(sel).replaceWith(document.importNode(fresh, true));
     });
+  }
+  function say(kind, text) {
+    var m = document.querySelector('[data-img-msg="' + kind + '"]');
+    if (m) m.textContent = text;
+  }
+
+  document.addEventListener('change', function (e) {
+    var inp = e.target;
+    if (!inp.matches('input[type=file][data-kind]')) return;
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var kind = inp.getAttribute('data-kind');
+    say(kind, 'Töötlen pilti…');
+    inp.disabled = true;
+    var fd = new FormData();
+    fd.append('liik', kind);
+    load(f)
+      .then(function (img) {
+        if (kind === 'photo') {
+          return Promise.all([toBlob(img, 1600), toBlob(img, 800)]).then(function (b) { fd.append('suur', b[0], 'suur'); fd.append('vaike', b[1], 'vaike'); });
+        }
+        return toBlob(img, kind === 'product' ? 1200 : 800).then(function (b) { fd.append('suur', b, 'suur'); });
+      })
+      .then(function () {
+        say(kind, 'Laen üles…');
+        return fetch(inp.getAttribute('data-url'), { method: 'POST', body: fd, credentials: 'same-origin' });
+      })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || 'Üleslaadimine ebaõnnestus.'); }); })
+      .then(function () {
+        return fetch(location.pathname, { credentials: 'same-origin' })
+          .then(function (r) { return swapArea(kind, r); })
+          .then(function () { say(kind, 'Pilt on lisatud.'); })
+          .catch(function () { say(kind, 'Pilt on lisatud, aga siin veel ei paista. Salvesta tekst ja värskenda lehte.'); });
+      })
+      .catch(function (err) { say(kind, err.message); inp.disabled = false; inp.value = ''; });
   });
+
+  // Pildi eemaldamine samuti ilma lehte uuesti laadimata
+  document.addEventListener('submit', function (e) {
+    var area = e.target.closest('[data-img-area]');
+    if (!area) return;
+    e.preventDefault();
+    var kind = area.getAttribute('data-img-area');
+    var btn = e.target.querySelector('button');
+    btn.disabled = true;
+    fetch(e.target.action, { method: 'POST', body: new URLSearchParams(new FormData(e.target)), credentials: 'same-origin' })
+      .then(function (r) { return swapArea(kind, r); })
+      .then(function () { say(kind, 'Pilt on eemaldatud.'); })
+      .catch(function () { btn.disabled = false; say(kind, 'Eemaldamine ebaõnnestus. Proovi uuesti.'); });
+  });
+
+  // --- Salvestamata muudatused: brauser hoiatab enne lehelt lahkumist ---
+  var keep = document.querySelector('form[data-keep]');
+  if (keep) {
+    var dirty = false;
+    keep.addEventListener('input', function () { dirty = true; });
+    keep.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (b && b.getAttribute('data-act') !== 'add') dirty = true;
+    });
+    keep.addEventListener('submit', function () { dirty = false; });
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  }
 })();

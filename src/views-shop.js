@@ -12,6 +12,7 @@ const ADMIN_MSGS = {
   kustutatud: ['ok', 'Toode kustutatud.'],
   pooleli: ['', 'Tootel on pooleli oste. Proovi uuesti 30 minuti pärast.'],
   hind: ['', 'Hind peab olema 0,50 kuni 1000 €.'],
+  vanahind: ['', 'Hind jäi muutmata, sest see peab olema 0,50 kuni 1000 €. Ülejäänud andmed on salvestatud, „Müügil" jäi endiseks.'],
   piir: ['', `Ühel bändil saab olla kuni ${MAX_PRODUCTS} toodet.`],
   pildikustutatud: ['ok', 'Pilt eemaldatud.'],
   broneeritud: ['', 'Mõne suuruse kogust ei saanud vähendada alla pooleliolevate ostude.'],
@@ -27,7 +28,7 @@ function note(code) {
 
 function adminShell({ title, user, productUrl, html }) {
   const topRight = `<form method="post" action="/logout" class="row" style="gap:8px"><a class="prod" href="/admin">${esc(user.email)}</a><button class="small ghost" style="color:var(--paber);border-color:var(--hdrmuted)">Logi välja</button></form>`;
-  return page({ title: `${title} — Skene Backstage`, noindex: true, body: { html, productUrl, topRight }, scripts: ['/static/admin.js?v=4'] });
+  return page({ title: `${title} — Skene Backstage`, noindex: true, body: { html, productUrl, topRight }, scripts: ['/static/admin.js?v=5'] });
 }
 
 const STATUS = { pending: 'ootel', paid: 'makstud', expired: 'aegunud', failed: 'ebaõnnestus' };
@@ -126,7 +127,7 @@ export function productAdminPage({ user, band, product, productUrl, msg }) {
 <p class="small"><a href="/admin/b/${esc(s)}/pood">← Pood</a></p>
 <h1>${esc(product.name)}</h1>
 ${note(msg)}
-<div class="card">
+<div class="card" data-img-area="product">
 <h2>Pildid</h2>
 <div class="row">${product.images
     .map(
@@ -135,7 +136,7 @@ ${note(msg)}
     .join('')}</div>
 ${product.images.length < MAX_PRODUCT_IMAGES ? `<label class="field"><span>Lisa pilt</span><input type="file" accept="image/*" data-kind="product" data-url="/admin/b/${esc(s)}/toode/${product.id}/pilt"></label><p class="small" data-img-msg="product" aria-live="polite"></p>` : `<p class="small">Kuni ${MAX_PRODUCT_IMAGES} pilti toote kohta.</p>`}
 </div>
-<form method="post" action="/admin/b/${esc(s)}/toode/${product.id}">
+<form method="post" action="/admin/b/${esc(s)}/toode/${product.id}" data-keep>
 <div class="card">
 <h2>Toode</h2>
 <label class="field"><span>Nimi</span><input type="text" name="name" value="${esc(product.name)}" required maxlength="80"></label>

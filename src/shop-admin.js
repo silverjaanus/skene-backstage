@@ -154,13 +154,13 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
   if (action === '' && method === 'POST') {
     const form = await request.formData();
     const price = parsePrice(form.get('price'));
-    if (price === null) return { response: redirect(`${base}/toode/${product.id}?ok=hind`) };
+    const badPrice = price === null; // vigane hind ei viska ülejäänud sisestust ära; hind ja müügiolek jäävad endiseks
     const stmts = [
       env.DB.prepare("UPDATE products SET name = ?, description = ?, price_cents = ?, active = ?, updated_at = datetime('now') WHERE id = ?").bind(
         clip(form.get('name'), 80) || product.name,
         clip(form.get('description'), 2000) || null,
-        price,
-        form.get('active') === '1' ? 1 : 0,
+        badPrice ? product.price_cents : price,
+        badPrice ? product.active : form.get('active') === '1' ? 1 : 0,
         product.id
       ),
     ];
@@ -198,7 +198,7 @@ export async function handleShopAdmin(request, env, url, { user, band, sub, prod
     // Vähemalt üks variant peab alles jääma
     const { n } = await env.DB.prepare('SELECT count(*) AS n FROM variants WHERE product_id = ?').bind(product.id).first();
     if (!n) await env.DB.prepare("INSERT INTO variants (product_id, label, stock, position) VALUES (?, '', 0, 1)").bind(product.id).run();
-    return { response: redirect(`${base}/toode/${product.id}?ok=${blocked ? 'broneeritud' : 'salvestatud'}`) };
+    return { response: redirect(`${base}/toode/${product.id}?ok=${badPrice ? 'vanahind' : blocked ? 'broneeritud' : 'salvestatud'}`) };
   }
 
   if (action === 'pilt' && method === 'POST') {

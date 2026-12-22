@@ -76,7 +76,7 @@ ${canCreate ? `<h2>Uus leht</h2>
 <button>Loo leht</button>
 </form>` : `<p class="muted">Ühe kontoga saab teha kuni ${maxBands} lehte.</p>`}
 </main>`;
-  return adminPage({ title: 'Sinu lehed', user, productUrl, html, scripts: ['/static/admin.js?v=4'] });
+  return adminPage({ title: 'Sinu lehed', user, productUrl, html, scripts: ['/static/admin.js?v=5'] });
 }
 
 function linkRows(kind, links, suggestions) {
@@ -95,7 +95,7 @@ function linkRows(kind, links, suggestions) {
 }
 
 function imageSlot({ slug, kind, title, help, current }) {
-  return `<div class="card">
+  return `<div class="card" data-img-area="${kind}">
 <h2>${title}</h2>
 <p class="small">${help}</p>
 ${current ? `<img class="thumb" src="${esc(current)}" alt="">` : '<p class="muted">Pilti pole veel lisatud.</p>'}
@@ -121,7 +121,7 @@ ${band.status === 'suspended' ? '<span class="muted">Leht on peatatud.</span>' :
 </div>
 ${imageSlot({ slug: band.slug, kind: 'photo', title: 'Põhipilt', help: 'Suur pilt lehe ülaosas, kõige parem laiuformaadis (nt 3:2). Pilt vähendatakse enne üleslaadimist veebisuuruseks.', current: band.photo_small || band.photo_url })}
 ${imageSlot({ slug: band.slug, kind: 'cover', title: 'Albumi kaanepilt', help: 'Ruudukujuline. Näidatakse uue reliisi juures, kui skene.info-s reliisil oma pilti pole.', current: band.cover_url })}
-<form method="post" action="/admin/b/${esc(band.slug)}">
+<form method="post" action="/admin/b/${esc(band.slug)}" data-keep>
 <div class="card">
 <h2>Põhiandmed</h2>
 <label class="field"><span>Nimi</span><input type="text" name="name" value="${esc(band.name)}" required maxlength="80"></label>
@@ -135,7 +135,7 @@ ${imageSlot({ slug: band.slug, kind: 'cover', title: 'Albumi kaanepilt', help: '
 <p><button>Salvesta</button></p>
 </form>
 </main>`;
-  return adminPage({ title: band.name, user, productUrl, html, scripts: ['/static/admin.js?v=4'] });
+  return adminPage({ title: band.name, user, productUrl, html, scripts: ['/static/admin.js?v=5'] });
 }
 
 export function previewBanner({ slug, status }) {
