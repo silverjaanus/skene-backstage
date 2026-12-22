@@ -4,7 +4,7 @@ import {
   currentUser, createSession, destroySession, sameOrigin,
 } from './auth.js';
 import { sendLoginEmail } from './mail.js';
-import { isValidSlug, RESERVED } from './names.js';
+import { slugFromInput, isValidSlug, RESERVED } from './names.js';
 import { safeUrl, bandPage } from './render.js';
 import { loginPage, confirmPage, dashboardPage, editPage, previewBanner } from './views-admin.js';
 import { saveUpload, removeImage } from './images.js';
@@ -178,19 +178,22 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   const user = await currentUser(request, env);
   if (!user) return method === 'GET' ? redirect('/login') : json({ ok: false, error: 'Logi uuesti sisse.' }, 401);
 
-  if ((path === '/admin' || path === '/admin/') && method === 'GET') {
+  const dashboard = async ({ error, values, status = 200 } = {}) => {
     const { results: bands } = await env.DB.prepare(
       'SELECT b.slug, b.name, b.status FROM bands b JOIN band_members m ON m.band_id = b.id WHERE m.user_id = ? ORDER BY b.name COLLATE NOCASE'
     )
       .bind(user.id)
       .all();
-    const err = {
-      slug: 'Aadress pole vaba või pole lubatud.',
+    return html(dashboardPage({ user, bands, bandHref, productUrl, error, values, maxBands: MAX_BANDS_PER_USER, platform: isPlatformAdmin(env, user) }), { status });
+  };
+
+  if ((path === '/admin' || path === '/admin/') && method === 'GET') {
+    const error = {
       name: 'Nimi on puudu.',
       max: 'Lehtede piir on täis.',
       paev: `Ööpäevas saab teha kuni ${MAX_NEW_BANDS_PER_DAY} uut lehte. Proovi homme uuesti.`,
     }[url.searchParams.get('viga')];
-    return html(dashboardPage({ user, bands, bandHref, productUrl, error: err, maxBands: MAX_BANDS_PER_USER, platform: isPlatformAdmin(env, user) }));
+    return dashboard({ error });
   }
 
   // Platvormi haldus (ainult PLATFORM_ADMINS)
@@ -201,7 +204,7 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   }
 
   if (path === '/admin/nimi' && method === 'GET') {
-    const s = String(url.searchParams.get('s') || '').toLowerCase().slice(0, 60);
+    const s = slugFromInput(clip(url.searchParams.get('s'), 100), env.BAND_DOMAIN);
     const st = await slugStatus(env, s);
     return json({ ...st, preview: test ? bandHref(s) : `${s}.${env.BAND_DOMAIN}` });
   }
@@ -209,20 +212,23 @@ export async function handleApp(request, env, url, { test, productUrl, bandHref 
   if (path === '/admin/uus' && method === 'POST') {
     const form = await request.formData();
     const name = clip(form.get('name'), 80);
-    const slug = clip(form.get('slug'), 40).toLowerCase();
+    const slug = slugFromInput(clip(form.get('slug'), 100), env.BAND_DOMAIN);
     if (!name) return redirect('/admin?viga=name');
     const { n } = await env.DB.prepare('SELECT count(*) AS n FROM band_members WHERE user_id = ?').bind(user.id).first();
     if (n >= MAX_BANDS_PER_USER) return redirect('/admin?viga=max');
     const { d } = await env.DB.prepare("SELECT count(*) AS d FROM band_members WHERE user_id = ? AND created_at > datetime('now', '-1 day')").bind(user.id).first();
     if (d >= MAX_NEW_BANDS_PER_DAY) return redirect('/admin?viga=paev');
-    if (!(await slugStatus(env, slug)).ok) return redirect('/admin?viga=slug');
+    // Vea korral jäävad sisestatud nimi ja aadress vormi alles
+    const slugError = (reason) => dashboard({ error: `Aadress ei sobi. ${reason}`, values: { name, slug }, status: 400 });
+    const st = await slugStatus(env, slug);
+    if (!st.ok) return slugError(st.reason);
     try {
       const band = await env.DB.prepare("INSERT INTO bands (slug, name, feed_names, status) VALUES (?, ?, ?, 'draft') RETURNING id")
         .bind(slug, name, name)
         .first();
       await env.DB.prepare("INSERT INTO band_members (band_id, user_id, role) VALUES (?, ?, 'owner')").bind(band.id, user.id).run();
     } catch (e) {
-      return redirect('/admin?viga=slug'); // keegi võttis sama aadressi samal hetkel
+      return slugError('See aadress on juba võetud.'); // keegi võttis sama aadressi samal hetkel
     }
     return redirect(`/admin/b/${slug}?ok=created`);
   }

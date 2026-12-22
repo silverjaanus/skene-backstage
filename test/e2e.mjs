@@ -65,7 +65,8 @@ log('aadressi kontroll: reserveeritud, võetud, vaba');
 r = await a('/admin/uus', { method: 'POST', form: { name: 'E2E Bänd', slug: SLUG } });
 assert.equal(r.status, 303); assert.equal(r.location, `/admin/b/${SLUG}?ok=created`);
 r = await a('/admin/uus', { method: 'POST', form: { name: 'Teine', slug: SLUG } });
-assert.equal(r.location, '/admin?viga=slug'); log('leht loodud, sama aadressi teist korda ei saa');
+assert.equal(r.status, 400); assert.match(r.body, /See aadress on juba võetud/); assert.match(r.body, /value="Teine"/);
+r = await a(`/admin/nimi?s=${SLUG}x.skene.info`); assert.equal(r.body.ok, true); log('leht loodud, sama aadressi teist korda ei saa');
 
 // 3. Mustand ei paista avalikult
 r = await a(`/b/${SLUG}`); assert.equal(r.status, 404); log('mustand pole avalik');

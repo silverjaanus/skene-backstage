@@ -53,7 +53,7 @@ export function confirmPage({ productUrl, token, error }) {
   return adminPage({ title: 'Logi sisse', productUrl, html: `<main class="wrap"><div class="box">${body}</div></main>` });
 }
 
-export function dashboardPage({ user, bands, bandHref, productUrl, error, maxBands, platform = false }) {
+export function dashboardPage({ user, bands, bandHref, productUrl, error, values = {}, maxBands, platform = false }) {
   const list = bands.length
     ? `<ul class="blist">${bands
         .map(
@@ -70,13 +70,13 @@ ${error ? `<p class="note">${esc(error)}</p>` : ''}
 ${list}
 ${canCreate ? `<h2>Uus leht</h2>
 <form method="post" action="/admin/uus" class="card">
-<label class="field"><span>Bändi või artisti nimi</span><input type="text" name="name" required maxlength="80" data-slug-from></label>
-<label class="field"><span>Aadress</span><input type="text" name="slug" required maxlength="40" pattern="[a-z0-9-]{2,40}" data-slug autocapitalize="off" spellcheck="false">
-<small>Lehe aadress on kujul <b>nimi.skene.info</b>. Lubatud on väikesed tähed a–z, numbrid ja sidekriips. <span data-slug-status aria-live="polite"></span></small></label>
+<label class="field"><span>Bändi või artisti nimi</span><input type="text" name="name" required maxlength="80" value="${esc(values.name || '')}" data-slug-from></label>
+<label class="field"><span>Aadress</span><span class="addr"><input type="text" name="slug" required maxlength="100" value="${esc(values.slug || '')}" data-slug autocapitalize="off" spellcheck="false"><span>.skene.info</span></span>
+<small>Kirjuta ainult nimi, lõpp <b>.skene.info</b> lisandub ise. Lubatud on väikesed tähed a–z, numbrid ja sidekriips. <span data-slug-status aria-live="polite"></span></small></label>
 <button>Loo leht</button>
 </form>` : `<p class="muted">Ühe kontoga saab teha kuni ${maxBands} lehte.</p>`}
 </main>`;
-  return adminPage({ title: 'Sinu lehed', user, productUrl, html, scripts: ['/static/admin.js?v=3'] });
+  return adminPage({ title: 'Sinu lehed', user, productUrl, html, scripts: ['/static/admin.js?v=4'] });
 }
 
 function linkRows(kind, links, suggestions) {
@@ -135,7 +135,7 @@ ${imageSlot({ slug: band.slug, kind: 'cover', title: 'Albumi kaanepilt', help: '
 <p><button>Salvesta</button></p>
 </form>
 </main>`;
-  return adminPage({ title: band.name, user, productUrl, html, scripts: ['/static/admin.js?v=3'] });
+  return adminPage({ title: band.name, user, productUrl, html, scripts: ['/static/admin.js?v=4'] });
 }
 
 export function previewBanner({ slug, status }) {

@@ -30,6 +30,13 @@ export function slugify(name) {
     .replace(/-+$/g, '');
 }
 
+// Aadressi lahtrisse kirjutatakse sageli terve aadress: "https://Nimi.skene.info/" -> "nimi"
+export function slugFromInput(input, domain) {
+  let s = String(input || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+  if (s.endsWith(`.${domain}`)) s = s.slice(0, -domain.length - 1).replace(/^www\./, '');
+  return s;
+}
+
 // Kas lühinimi on vormilt lubatud (ei kontrolli, kas see on juba võetud)
 export function isValidSlug(slug) {
   return typeof slug === 'string'

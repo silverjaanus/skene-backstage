@@ -9,11 +9,17 @@
       .slice(0, 40).replace(/-+$/g, '');
   }
 
+  // Terve aadress -> ainult nimi, sama reegel mis serveris (slugFromInput)
+  function slugOnly(v) {
+    var s = v.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+    return /\.skene\.info$/.test(s) ? s.replace(/\.skene\.info$/, '').replace(/^www\./, '') : s;
+  }
+
   // --- Uue lehe aadress ---
   var nameIn = document.querySelector('[data-slug-from]');
   var slugIn = document.querySelector('[data-slug]');
   var status = document.querySelector('[data-slug-status]');
-  var touched = false;
+  var touched = !!(slugIn && slugIn.value);
   var timer;
   function check() {
     clearTimeout(timer);
@@ -31,6 +37,7 @@
   }
   if (slugIn && status) {
     slugIn.addEventListener('input', function () { touched = true; slugIn.value = slugIn.value.toLowerCase(); check(); });
+    slugIn.addEventListener('change', function () { slugIn.value = slugOnly(slugIn.value); });
     if (nameIn) nameIn.addEventListener('input', function () { if (!touched) { slugIn.value = slugify(nameIn.value); check(); } });
   }
 

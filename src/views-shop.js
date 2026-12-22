@@ -27,7 +27,7 @@ function note(code) {
 
 function adminShell({ title, user, productUrl, html }) {
   const topRight = `<form method="post" action="/logout" class="row" style="gap:8px"><a class="prod" href="/admin">${esc(user.email)}</a><button class="small ghost" style="color:var(--paber);border-color:var(--hdrmuted)">Logi välja</button></form>`;
-  return page({ title: `${title} — Skene Backstage`, noindex: true, body: { html, productUrl, topRight }, scripts: ['/static/admin.js?v=3'] });
+  return page({ title: `${title} — Skene Backstage`, noindex: true, body: { html, productUrl, topRight }, scripts: ['/static/admin.js?v=4'] });
 }
 
 const STATUS = { pending: 'ootel', paid: 'makstud', expired: 'aegunud', failed: 'ebaõnnestus' };

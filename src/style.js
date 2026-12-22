@@ -62,6 +62,8 @@ h2{font-size:1.9rem;line-height:1;text-transform:uppercase;margin-bottom:14px}
 .card{border:2px solid var(--tint);padding:16px;margin:0 0 18px;background:#FBF9F3}
 .field{display:block;margin:0 0 14px}
 .field>span{display:block;font-weight:700;margin-bottom:4px}
+.field .addr{display:flex;align-items:center;gap:8px}
+.field .addr input{flex:1;min-width:0;font-weight:400}
 .field small{display:block;color:var(--hall);font-size:13px;margin-top:3px}
 .shipres{list-style:none;margin:4px 0 8px;padding:0;border:2px solid var(--tint);border-top:0;background:#fff}
 .shipres li{border-top:1px solid #E2DED2}

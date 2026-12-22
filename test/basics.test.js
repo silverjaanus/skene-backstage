@@ -1,7 +1,7 @@
 // Käivita: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slugify, isValidSlug, RESERVED } from '../src/names.js';
+import { slugify, slugFromInput, isValidSlug, RESERVED } from '../src/names.js';
 import { resolve } from '../src/index.js';
 import { esc, safeUrl, bandPage, longDate } from '../src/render.js';
 import { normName, todayTallinn } from '../src/events.js';
@@ -19,6 +19,13 @@ test('lühinimi bändi nimest', () => {
   assert.equal(slugify('  Kantri Guidu Bänd!! '), 'kantri-guidu-band');
   assert.equal(slugify('Šaht & Žürii'), 'saht-zurii');
   assert.ok(slugify('x'.repeat(60)).length <= 40);
+});
+
+test('aadressi lahtrisse sobib ka terve aadress', () => {
+  for (const v of ['splurgggle', 'splurgggle.skene.info', ' Splurgggle.Skene.info ', 'https://splurgggle.skene.info/', 'http://www.splurgggle.skene.info/pood?x=1']) {
+    assert.equal(slugFromInput(v, 'skene.info'), 'splurgggle', v);
+  }
+  for (const v of ['skene.info', '.skene.info', 'bänd.ee', 'a.b.skene.info', '']) assert.ok(!isValidSlug(slugFromInput(v, 'skene.info')), v);
 });
 
 test('lühinime reeglid ja keelatud nimed', () => {
